@@ -15,7 +15,10 @@
 - The conformance tests also run on Postgres and MySQL with
   `GQLIZE_PG_URL` / `GQLIZE_MYSQL_URL` (`scheme://user:pass@host:port`; each
   test creates and drops its own database), and `tests/rls_pg.rs` needs
-  `GQLIZE_PG_URL`. They skip without. Use throwaway servers of your own
+  `GQLIZE_PG_URL`. They skip without. With `GQLIZE_PG_REPLICAS` too
+  (comma-separated servers streaming from it: `bench/pg-replicas.sh up`), the
+  Postgres runs read through `Engine::with_read_replicas` and check the
+  replicas served reads. Use throwaway servers of your own
   (MySQL without `ONLY_FULL_GROUP_BY`), and remove them afterwards.
 - Never hold a `std::sync::Mutex` guard across `.await`
   (`clippy::await_holding_lock` is denied).

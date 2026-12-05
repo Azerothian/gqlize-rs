@@ -4,6 +4,8 @@
 #
 #   GQLIZE_SRC=/path/to/gqlize bench/run.sh                 # SQLite in memory
 #   GQLIZE_SRC=... BENCH_PG=postgres://u:p@127.0.0.1:5432 bench/run.sh
+#   GQLIZE_SRC=... BENCH_PG=... BENCH_PG_REPLICAS=postgres://...,postgres://... bench/run.sh
+#                                   (reads on replicas: bench/pg-replicas.sh up)
 #
 # GQLIZE_SRC is the checkout conformance/regen.sh uses (installed and built).
 # CARGO runs cargo (default `cargo`); it must see this checkout at the same
@@ -17,25 +19,36 @@ src=${GQLIZE_SRC:?set GQLIZE_SRC to a gqlize checkout}
 image=${NODE_IMAGE:-node:24-bookworm}
 cpus=${CPUS:-4}; mem=${MEMORY:-8g}
 dialect=sqlite; [ -n "${BENCH_PG:-}" ] && dialect=postgres
+[ -n "${BENCH_PG:-}" ] && [ -n "${BENCH_PG_REPLICAS:-}" ] && dialect=postgres-replicas
 out="$here/results"; mkdir -p "$out"
 
 adapters=${ADAPTERS:-seaorm-entities seaorm diesel}
 (cd "$root" && ${CARGO:-cargo} build --release --example bench --features postgres,diesel)
 bin=${BENCH_BIN:-$root/target/release/examples/bench}
 
+# one process per query: its memory is that query's alone (an allocator keeps
+# what an earlier query took)
+mapfile -t queries < <(python3 -c 'import json,sys; [print(q["name"]) for q in json.load(open(sys.argv[1]))["queries"]]' "$here/workload.json")
+
 echo "gqlize (js) on $dialect..." >&2
-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" \
-  -v "$src:/src:ro" -v "$here:/bench:ro" -e HOME=/tmp -e BENCH_PG="${BENCH_PG:-}" \
-  -e NODE_ENV=production \
-  -e NODE_PATH=/src/packages/gqlize/node_modules:/src/examples/gqlize-basic/node_modules \
-  -w /src/packages/gqlize "$image" \
-  ./node_modules/.bin/tsx /bench/bench.ts /bench/workload.json > "$out/$dialect-js.jsonl"
+: > "$out/$dialect-js.jsonl"
+for q in "${queries[@]}"; do
+  docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" \
+    -v "$src:/src:ro" -v "$here:/bench:ro" -e HOME=/tmp -e BENCH_PG="${BENCH_PG:-}" \
+    -e BENCH_PG_REPLICAS="${BENCH_PG_REPLICAS:-}" -e BENCH_ONLY="$q" -e NODE_ENV=production \
+    -e NODE_PATH=/src/packages/gqlize/node_modules:/src/examples/gqlize-basic/node_modules \
+    -w /src/packages/gqlize "$image" \
+    ./node_modules/.bin/tsx /bench/bench.ts /bench/workload.json >> "$out/$dialect-js.jsonl"
+done
 
 rs_out=()
 for adapter in $adapters; do
   echo "gqlize-rs ($adapter) on $dialect..." >&2
-  ${RUN_RS:-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" -v "$(dirname "$bin"):/b:ro" -v "$here:/bench:ro" -e BENCH_PG="${BENCH_PG:-}" -e BENCH_ADAPTER="$adapter" ${RS_IMAGE:-debian:bookworm-slim} /b/bench} /bench/workload.json \
-    > "$out/$dialect-rs-$adapter.jsonl"
+  : > "$out/$dialect-rs-$adapter.jsonl"
+  for q in "${queries[@]}"; do
+    ${RUN_RS:-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" -v "$(dirname "$bin"):/b:ro" -v "$here:/bench:ro" -e BENCH_PG="${BENCH_PG:-}" -e BENCH_PG_REPLICAS="${BENCH_PG_REPLICAS:-}" -e BENCH_ADAPTER="$adapter" -e BENCH_ONLY="$q" ${RS_IMAGE:-debian:bookworm-slim} /b/bench} /bench/workload.json \
+      >> "$out/$dialect-rs-$adapter.jsonl"
+  done
   rs_out+=("$out/$dialect-rs-$adapter.jsonl")
 done
 

@@ -112,6 +112,34 @@ pub async fn run_fixture_on(dialect: &str, name: &str, fixture: &Value, models: 
     let mut opts = ConnectOptions::new(format!("{url}/{db}"));
     opts.max_connections(1).sqlx_logging(false);
     let conn = Database::connect(opts).await.expect("connect");
+    // `GQLIZE_PG_REPLICAS` (comma-separated `postgres://...` servers streaming
+    // from GQLIZE_PG_URL's): reads go to them (`Engine::with_read_replicas`)
+    let mut replicas = Vec::new();
+    if dialect == "postgres" {
+        for r in std::env::var("GQLIZE_PG_REPLICAS")
+            .unwrap_or_default()
+            .split(',')
+            .filter(|r| !r.is_empty())
+        {
+            let mut tries = 0;
+            let c = loop {
+                let mut o = ConnectOptions::new(format!("{r}/{db}"));
+                o.max_connections(1).sqlx_logging(false);
+                match Database::connect(o).await {
+                    Ok(c) => break c,
+                    // the database may not have reached the replica yet
+                    Err(e) if tries < 50 => {
+                        tries += 1;
+                        let _ = e;
+                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    }
+                    Err(e) => panic!("connect to replica {r}: {e}"),
+                }
+            };
+            replicas.push(c);
+        }
+    }
+    let replica_conns = replicas.clone();
     // run in a task of its own so a failing comparison (a panic) still drops
     // the database
     let (task_conn, fixture_owned, options) =
@@ -125,6 +153,7 @@ pub async fn run_fixture_on(dialect: &str, name: &str, fixture: &Value, models: 
             &golden,
             models,
             options,
+            replicas,
         )
         .await
     })
@@ -135,6 +164,9 @@ pub async fn run_fixture_on(dialect: &str, name: &str, fixture: &Value, models: 
         Err(e) => Err(Box::new(e.to_string()) as Box<dyn std::any::Any + Send>),
     };
     conn.close().await.ok();
+    for r in replica_conns {
+        r.close().await.ok();
+    }
     let drop = if dialect == "postgres" {
         format!("DROP DATABASE IF EXISTS {} WITH (FORCE)", quote(&db))
     } else {
@@ -156,7 +188,7 @@ pub async fn run_fixture_with(
     let mut opts = ConnectOptions::new("sqlite::memory:");
     opts.max_connections(1).sqlx_logging(false);
     let conn = Database::connect(opts).await.expect("connect");
-    run_on("sqlite", conn, fixture, golden, models, options).await
+    run_on("sqlite", conn, fixture, golden, models, options, Vec::new()).await
 }
 
 async fn run_on(
@@ -166,6 +198,7 @@ async fn run_on(
     golden: &Value,
     models: Models,
     options: gqlize::SchemaOptions,
+    replicas: Vec<sea_orm::DatabaseConnection>,
 ) {
     let registry = Arc::new(models.registry().expect("registry"));
     let backend = conn.get_database_backend();
@@ -224,6 +257,19 @@ async fn run_on(
     if fixture["ormize"]["onScopeMiss"] == "throw" {
         engine.on_scope_miss = ormize::scope::ScopeMiss::Throw;
     }
+    // reads on the replicas, the rest on `conn`: counted, to check the
+    // replicas served reads
+    let routed = (!replicas.is_empty()).then(|| {
+        let r = ormize::adapter::replicas::ReadReplicas::new(
+            engine.pool.clone(),
+            replicas
+                .into_iter()
+                .map(ormize::adapter::sea_orm::pool)
+                .collect(),
+        );
+        engine.pool = r.clone();
+        r
+    });
     let engine = Arc::new(engine);
     let schema = gqlize::exec::Executor::new(ir, engine);
 
@@ -297,6 +343,25 @@ async fn run_on(
     }
     if pending > 0 {
         eprintln!("{pending} pending case(s) still differ, as recorded");
+    }
+    if let Some(r) = &routed {
+        eprintln!(
+            "replicas: {} reads, primary: {} statements",
+            r.reads(),
+            r.writes()
+        );
+        // a fixture with a query that reads data must read it on a replica
+        let reads_data = cases
+            .iter()
+            .zip(golden["cases"].as_array().unwrap())
+            .any(|(c, e)| {
+                let q = c["query"].as_str().unwrap_or("").trim_start();
+                !q.starts_with("mutation")
+                    && !q.starts_with("subscription")
+                    && e["response"].get("errors").is_none()
+                    && e["response"]["data"]["models"].is_object()
+            });
+        assert!(!reads_data || r.reads() > 0, "no read reached a replica");
     }
     assert!(
         pending_passed.is_empty(),

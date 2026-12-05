@@ -16,6 +16,21 @@ GQLIZE_SRC=/path/to/gqlize bench/run.sh                    # SQLite in memory
 GQLIZE_SRC=/path/to/gqlize BENCH_PG=postgres://u:p@127.0.0.1:5432 bench/run.sh
 ```
 
+Each query runs in a process of its own (an allocator keeps what an earlier
+query took), so `mem` (resident memory before, peak and after, from
+`/proc/self/status`, the peak reset per query through `clear_refs`) is that
+query's alone.
+
+Read replicas: `bench/pg-replicas.sh up` starts a throwaway primary with two
+synchronous streaming replicas (`synchronous_commit = remote_apply`) and
+prints their URLs; `BENCH_PG_REPLICAS=<replica>,<replica>` sends reads to
+them (Sequelize's `replication` on the gqlize side,
+`Engine::with_read_replicas` on gqlize-rs's). `bench/pg-replicas.sh down`
+removes it.
+
+`python3 bench/charts.py bench/results docs/bench` draws the README's charts
+(light and dark SVG per setup) and prints its tables.
+
 Results land in `bench/results/` (ignored by git). The Diesel build links
 libpq and libsqlite3: run the Rust side in an image that has them
 (`RS_IMAGE`), or set `ADAPTERS="seaorm-entities seaorm"`.

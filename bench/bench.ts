@@ -6,11 +6,17 @@
  *
  *   bench/run.sh            (runs this and examples/bench.rs, prints a table)
  *
- * Prints one JSON line per query: { impl, dialect, name, first, seq, conc }.
+ * Prints one JSON line per query: { impl, dialect, name, first, seq, conc, mem }.
  * BENCH_PG=postgres://user:pass@host:port runs on Postgres (a database of its
- * own, dropped afterwards); otherwise SQLite in memory.
+ * own, dropped afterwards); otherwise SQLite in memory. BENCH_PG_REPLICAS
+ * (comma-separated postgres:// servers streaming from BENCH_PG's) sends reads
+ * to them: Sequelize's `replication` option.
+ *
+ * `mem` (Linux): the process's resident memory before a query's runs, its peak
+ * over them (the kernel's high-water mark, reset per query) and after them,
+ * in MiB.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import Sequelize from "sequelize";
 import { parse, validate, execute } from "graphql";
 import { Ormize } from "@azerothian/ormize";
@@ -26,6 +32,18 @@ function definition(def: Json): Json {
     define[field] = { ...spec, type: dt[spec.type] };
   }
   return { ...def, define };
+}
+
+/** VmRSS / VmHWM in MiB. */
+function memory() {
+  const status = readFileSync("/proc/self/status", "utf8");
+  const kb = (k: string) => Number(new RegExp(`^${k}:\\s+(\\d+)`, "m").exec(status)?.[1] ?? 0);
+  return { rss: kb("VmRSS") / 1024, hwm: kb("VmHWM") / 1024 };
+}
+
+/** Reset the peak (VmHWM) to the current RSS. */
+function resetPeak() {
+  try { writeFileSync("/proc/self/clear_refs", "5"); } catch { /* not Linux */ }
 }
 
 function stats(lat: number[], seconds: number, errors = 0) {
@@ -55,6 +73,15 @@ async function main() {
       username: decodeURIComponent(url.username), password: decodeURIComponent(url.password),
       logging: false, pool: { max: Number(process.env.BENCH_POOL || 10) },
     };
+    const replicas = (process.env.BENCH_PG_REPLICAS || "").split(",").filter(Boolean);
+    if (replicas.length) {
+      dialect = "postgres+replicas";
+      const server = (u: URL) => ({
+        host: u.hostname, port: Number(u.port || 5432),
+        username: decodeURIComponent(u.username), password: decodeURIComponent(u.password),
+      });
+      connection.replication = { write: server(url), read: replicas.map((r) => server(new URL(r))) };
+    }
   }
   orm.registerAdapter(new SequelizeAdapter({}, connection), "sqlite");
   for (const def of w.definitions) await orm.addDefinition(definition(def));
@@ -88,7 +115,11 @@ async function main() {
     return r;
   };
 
-  for (const q of w.queries) {
+  // BENCH_ONLY=<name part>: matching operations only
+  const only = process.env.BENCH_ONLY || "";
+  for (const q of w.queries.filter((q: Json) => q.name.includes(only))) {
+    resetPeak();
+    const before = memory();
     const first = JSON.parse(JSON.stringify(await run(q.query)));
     for (let i = 0; i < w.warmup; i++) await run(q.query);
     // sequential: one request at a time
@@ -115,7 +146,10 @@ async function main() {
       }
     }));
     const conc = { ...stats(clat, w.seconds, errors), ...(sample ? { sample } : {}) };
-    process.stdout.write(JSON.stringify({ impl: "gqlize (js)", dialect, name: q.name, first, seq, conc }) + "\n");
+    const after = memory();
+    // (the kernel's high-water mark trails the RSS by a few pages)
+    const mem = { before_mb: before.rss, peak_mb: Math.max(after.hwm, before.rss, after.rss), after_mb: after.rss };
+    process.stdout.write(JSON.stringify({ impl: "gqlize (js)", dialect, name: q.name, first, seq, conc, mem }) + "\n");
   }
   await orm.close?.();
   await dropDb?.();

@@ -15,7 +15,13 @@
 //! `seaorm-entities` (default: SeaORM entities on ormize's SeaORM adapter),
 //! `seaorm` (the workload's gqlize definitions on the SeaORM adapter) or
 //! `diesel` (the same definitions on ormize's Diesel adapter; needs
-//! `--features diesel`).
+//! `--features diesel`). `BENCH_PG_REPLICAS` (comma-separated postgres://
+//! servers streaming from BENCH_PG's) sends reads to them
+//! (`Engine::with_read_replicas`, on the same adapter).
+//!
+//! `mem` (Linux): the process's resident memory before a query's runs, its
+//! peak over them (the kernel's high-water mark, reset per query) and after
+//! them, in MiB.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -74,6 +80,24 @@ fn stats(mut lat: Vec<u64>, seconds: f64, errors: usize) -> Value {
     }
     let q = |p: f64| lat[((lat.len() as f64 * p) as usize).min(lat.len() - 1)];
     json!({ "ops": lat.len() as f64 / seconds, "p50_us": q(0.5), "p99_us": q(0.99), "n": lat.len(), "errors": errors })
+}
+
+/// VmRSS / VmHWM in MiB.
+fn memory() -> (f64, f64) {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let kb = |k: &str| {
+        status
+            .lines()
+            .find_map(|l| l.strip_prefix(k)?.strip_prefix(':'))
+            .and_then(|v| v.split_whitespace().next()?.parse::<f64>().ok())
+            .unwrap_or(0.0)
+    };
+    (kb("VmRSS") / 1024.0, kb("VmHWM") / 1024.0)
+}
+
+/// Reset the peak (VmHWM) to the current RSS.
+fn reset_peak() {
+    let _ = std::fs::write("/proc/self/clear_refs", "5");
 }
 
 async fn run(exec: &Executor, query: &str) -> Value {
@@ -172,6 +196,30 @@ async fn main() {
         "diesel" => Engine::with_pool(registry.clone(), pool.clone()),
         _ => Engine::new(registry.clone(), conn.clone()),
     };
+    // read replicas: each holds the database the primary created (streamed)
+    let replica_urls: Vec<String> = std::env::var("BENCH_PG_REPLICAS")
+        .unwrap_or_default()
+        .split(',')
+        .filter(|r| !r.is_empty() && admin.is_some())
+        .map(|r| format!("{r}/{db}"))
+        .collect();
+    let mut replicas: Vec<Pool> = Vec::new();
+    for url in &replica_urls {
+        replicas.push(match adapter.as_str() {
+            "diesel" => diesel_replica(url, pool_size),
+            _ => {
+                let mut o = ConnectOptions::new(url.clone());
+                o.max_connections(pool_size).sqlx_logging(false);
+                ormize::adapter::sea_orm::pool(Database::connect(o).await.unwrap())
+            }
+        });
+    }
+    let dialect = if replicas.is_empty() {
+        dialect
+    } else {
+        "postgres+replicas"
+    };
+    let engine = engine.with_read_replicas(replicas);
     let schema = gqlize::try_build(&registry, &SchemaOptions::default()).unwrap();
     let exec = Arc::new(Executor::new(schema, Arc::new(engine)));
     // BENCH_ONLY=<name part> runs matching operations only; BENCH_SECONDS /
@@ -187,6 +235,8 @@ async fn main() {
             continue;
         }
         let query = q["query"].as_str().unwrap().to_string();
+        reset_peak();
+        let (before_mb, _) = memory();
         let first = run(&exec, &query).await;
         for _ in 0..warmup {
             run(&exec, &query).await;
@@ -230,12 +280,22 @@ async fn main() {
             sample = sample.or(s);
         }
         let mut conc = stats(clat, seconds, errors);
+        let (after_mb, peak_mb) = memory();
+        // (the kernel's high-water mark trails the RSS by a few pages)
+        let mem = json!({ "before_mb": before_mb, "peak_mb": peak_mb.max(before_mb).max(after_mb), "after_mb": after_mb });
+        // statements on replicas / on the primary, when reads are routed
+        let routed = exec
+            .engine
+            .pool
+            .as_any()
+            .downcast_ref::<ormize::adapter::replicas::ReadReplicas>()
+            .map(|r| json!({ "replica_reads": r.reads(), "primary": r.writes() }));
         if let Some(s) = sample {
             conc["sample"] = s;
         }
         println!(
             "{}",
-            json!({ "impl": format!("gqlize-rs/{adapter}"), "dialect": dialect, "name": q["name"], "first": first, "seq": seq, "conc": conc })
+            json!({ "impl": format!("gqlize-rs/{adapter}"), "dialect": dialect, "name": q["name"], "first": first, "seq": seq, "conc": conc, "mem": mem, "routed": routed })
         );
     }
     conn.close().await.ok();
@@ -274,6 +334,22 @@ fn diesel_pool(dialect: &str, db: Option<&String>, size: u32) -> Pool {
             Arc::new(DieselPool::new(p))
         }
     }
+}
+
+/// A Diesel pool on a read replica.
+#[cfg(all(feature = "diesel", feature = "postgres"))]
+fn diesel_replica(url: &str, size: u32) -> Pool {
+    use diesel::r2d2::{ConnectionManager, Pool as R2d2};
+    let p = R2d2::builder()
+        .max_size(size)
+        .build(ConnectionManager::<diesel::PgConnection>::new(url))
+        .unwrap();
+    Arc::new(ormize::adapter::diesel::DieselPool::new(p))
+}
+
+#[cfg(not(all(feature = "diesel", feature = "postgres")))]
+fn diesel_replica(_: &str, _: u32) -> Pool {
+    panic!("BENCH_ADAPTER=diesel on Postgres needs --features diesel,postgres")
 }
 
 #[cfg(not(feature = "diesel"))]

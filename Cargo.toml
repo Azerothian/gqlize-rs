@@ -17,7 +17,7 @@ mysql = ["ormize/mysql"]
 diesel = ["ormize/diesel", "dep:diesel"]
 
 [dependencies]
-ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "14c1d58e169fa6368076ba3fdb4b9ffc25332bee" }
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "41e534ad5839e599af38ed994f8bb538f80cb7c2" }
 base64 = "0.22"
 sha2 = "0.11"
 futures-core = "0.3"
@@ -35,7 +35,7 @@ diesel = { version = "2", optional = true, default-features = false, features = 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "macros", "rt-multi-thread"] }
 # the conformance tests also run on Postgres (GQLIZE_PG_URL) and MySQL (GQLIZE_MYSQL_URL)
-ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "14c1d58e169fa6368076ba3fdb4b9ffc25332bee", features = ["postgres", "mysql"] }
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "41e534ad5839e599af38ed994f8bb538f80cb7c2", features = ["postgres", "mysql"] }
 
 [lints.clippy]
 await_holding_lock = "deny"

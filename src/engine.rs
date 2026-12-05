@@ -454,6 +454,16 @@ impl Engine {
         e
     }
 
+    /// Send reads outside a transaction to `replicas` (round robin), and
+    /// everything else to the engine's connection, as Sequelize's
+    /// `replication` option ([`ormize::adapter::replicas::ReadReplicas`]).
+    pub fn with_read_replicas(mut self, replicas: Vec<ormize::adapter::Pool>) -> Self {
+        if !replicas.is_empty() {
+            self.pool = ormize::adapter::replicas::ReadReplicas::new(self.pool, replicas);
+        }
+        self
+    }
+
     /// An engine on any ormize adapter connection (Diesel's, say). Models
     /// built from SeaORM entities need SeaORM's ([`Engine::new`]).
     pub fn with_pool(registry: Arc<Registry>, pool: ormize::adapter::Pool) -> Self {
