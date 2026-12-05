@@ -131,6 +131,11 @@ fn usage() {
     let (code, out, _) = cli(&c, &[]);
     assert_eq!(code, 0);
     assert!(out.starts_with("gqlize — pre-generate"));
+    // the gqlize version, as gqlize's own `-v` prints it
+    for flag in ["-v", "--version"] {
+        let (code, out, _) = cli(&c, &[flag]);
+        assert_eq!((code, out.as_str()), (0, "6.0.0\n"));
+    }
     let (code, _, err) = cli(&c, &["deploy"]);
     assert_eq!(code, 2);
     assert!(

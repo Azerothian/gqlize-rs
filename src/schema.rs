@@ -108,6 +108,43 @@ pub struct SchemaOptions {
     pub skip_validation: bool,
 }
 
+/// The part of a schema's [`SchemaOptions`] that matters at run time: the
+/// permission bag (run-time gates and row scopes), the id and cursor codecs
+/// and the CSV limits. Every schema carries the ones it was built with
+/// ([`crate::ir::SchemaIr::runtime`]), and [`crate::exec::Executor::new`] runs
+/// its engine under them, so an engine can never serve a schema under other
+/// options than the schema's own.
+#[derive(Clone, Default)]
+pub struct Runtime {
+    pub permission: Option<Arc<dyn Permission>>,
+    pub id: Option<Arc<dyn crate::codec::IdCodec>>,
+    pub cursor: Option<Arc<dyn crate::codec::CursorCodec>>,
+    pub csv: Option<ormize::csv::CsvLimits>,
+}
+
+impl Runtime {
+    /// The run-time part of `options`.
+    pub fn of(options: &SchemaOptions) -> Self {
+        Runtime {
+            permission: options.permission.clone(),
+            id: options.id.clone(),
+            cursor: options.cursor.clone(),
+            csv: options.csv,
+        }
+    }
+}
+
+impl std::fmt::Debug for Runtime {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Runtime")
+            .field("permission", &self.permission.is_some())
+            .field("id", &self.id.is_some())
+            .field("cursor", &self.cursor.is_some())
+            .field("csv", &self.csv)
+            .finish()
+    }
+}
+
 /// What an `extend` resolver is called with.
 pub struct ExtendCall {
     pub args: serde_json::Map<String, serde_json::Value>,
@@ -449,6 +486,7 @@ pub fn build(registry: &Registry, options: &SchemaOptions) -> Schema {
     let gates = Gates(options.permission.as_deref());
     let visible = visible_models(registry, gates);
     let mut b = Builder {
+        runtime: Runtime::of(options),
         csv: options.csv,
         carries_type: options.id.as_ref().is_none_or(|c| c.carries_type()),
         extend_query: options.extend_query.clone(),
@@ -516,6 +554,8 @@ pub fn visible_models(registry: &Registry, gates: Gates<'_>) -> HashSet<String> 
 }
 
 struct Builder<'a> {
+    /// The options' run-time part, handed to the built schema.
+    runtime: Runtime,
     csv: Option<ormize::csv::CsvLimits>,
     /// The id codec names types (else `node(id:)` is left out).
     carries_type: bool,
@@ -825,6 +865,7 @@ impl Builder<'_> {
         }
 
         let mut schema = Schema {
+            runtime: std::mem::take(&mut self.runtime),
             description: self.description.take(),
             query: "RootQuery".into(),
             mutation,

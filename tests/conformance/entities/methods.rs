@@ -68,7 +68,7 @@ pub fn models() -> Models {
                             args: serde_json::Value::Null,
                         };
                         let entry = json!({ "where": { "name": { "eq": c.args["from"] } }, "input": { "name": c.args["to"] } });
-                        writer.update(&*c.conn, "Task", &entry).await?;
+                        writer.update(&*c.conn, "Task", &entry, None).await?;
                         let q = ListQuery { where_: by("name", c.args["to"].clone()), ..Default::default() };
                         Ok(json!(c.reader().count(&*c.conn, "Task", &q).await?))
                     },

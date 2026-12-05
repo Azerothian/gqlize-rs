@@ -5,17 +5,22 @@ From the source at `1da6332` plus runs of `examples/gqlize-basic` (Sequelize
 Roots: GQ = `packages/gqlize/src`, OR = `packages/ormize/src`, SQ =
 `packages/ormize-adapter-sequelize/src`, UT = `packages/utilize/src`.
 
-## 0. Child order of a JOIN-loaded hasMany (a known deviation)
+## 0. Child order of a JOIN-loaded hasMany
 
 A root list selecting `tasks { edges ... }` without paging on `tasks` folds it
 into the root query as `LEFT OUTER JOIN`, ordered by the root order only. The
-child order is SQLite's plan: with `LIMIT 100` SQLite 3.52 uses an automatic
-covering index on `(itemId, <other used columns in table order>, rowid)`, so
-children come out by `(name, done, id)`; with `LIMIT` ≤ 43, or a root filter on
-the PK, it scans in id order. Separate per-parent queries (mutation results,
-`node`, `tasks(last: N)`) sort by `id`. **gqlize-rs uses SeaORM queries
-and sorts children by their `orderBy`, then the primary key**; goldens that
-depend on the planner order are marked as deviations in their fixture.
+child order is the database's plan: with `LIMIT 100` SQLite 3.52 uses an
+automatic covering index on `(itemId, <other used columns in table order>,
+rowid)`, so children come out by `(name, done, id)`; with `LIMIT` ≤ 43, or a
+root filter on the PK, it scans in id order. Separate per-parent queries
+(mutation results, `node`, `tasks(last: N)`) sort by `id`. **gqlize-rs copies
+this**: it sends the same Sequelize-shaped JOIN (ormize's
+`Reader::list_eager`) and orders each JOINed collection by the rows the
+database returned, so SQLite and Postgres match gqlize's child order. Only
+MySQL remains a deviation: InnoDB's plan for the JOIN changes between runs
+(statistics, hash join or index lookup), so gqlize itself is not
+deterministic there, and those cases compare unordered on MySQL
+(`"compareOn": {"mysql": "unordered"}`).
 
 ## 1. Connections
 

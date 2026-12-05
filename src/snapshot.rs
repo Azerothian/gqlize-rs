@@ -1035,6 +1035,7 @@ pub fn materialize_schema(
         }
     }
     let schema = Schema {
+        runtime: live.runtime.clone(),
         description: snapshot.0["description"]
             .as_str()
             .map(str::to_string)
@@ -1116,7 +1117,8 @@ pub fn build_artifact(
     out: &Path,
     opts: &BuildArtifactOptions,
 ) -> Result<BuildArtifactResult, String> {
-    let schema = crate::build(registry, options);
+    // gqlize `createSchema`, validation included (unless `skip_validation`)
+    let schema = crate::try_build(registry, options)?;
     let snapshot = snapshot_schema(
         &schema,
         registry,

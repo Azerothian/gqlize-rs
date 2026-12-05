@@ -82,6 +82,7 @@ pub struct ConnPage {
 }
 
 /// The engine behind one schema.
+#[derive(Clone)]
 pub struct Engine {
     pub registry: Arc<Registry>,
     /// The SeaORM connection, when the engine was built on one
@@ -105,6 +106,13 @@ pub struct Engine {
     pub cursor_codec: Arc<dyn crate::codec::CursorCodec>,
     /// gqlize `options.csv`: CSV on, and its instance-wide limits.
     pub csv: Option<ormize::csv::CsvLimits>,
+    /// Write directly to models a registered mutation plugin claims
+    /// (`ScopeCx::direct`), instead of handing the writes to the plugin.
+    /// `false` (the default) for an engine serving clients; `true` only for
+    /// the trusted executor that runs the writes a plugin handed off (a
+    /// system or worker process). [`crate::exec::Request::direct`] overrides
+    /// it per request.
+    pub direct: bool,
 }
 
 /// A resolver's error: a message and optional `extensions` (the executor
@@ -479,20 +487,39 @@ impl Engine {
             id_codec: Arc::new(crate::codec::RelayIdCodec),
             cursor_codec: Arc::new(crate::codec::RelayCursorCodec),
             csv: None,
+            direct: false,
         }
     }
 
-    /// The engine under the schema's options: its permission bag and codecs.
+    /// The engine under a schema's options: its permission bag, codecs and
+    /// CSV limits. [`crate::exec::Executor::new`] does this itself with the
+    /// options the schema was built with; call it only to use an engine
+    /// without an executor.
     pub fn with_options(self, options: &crate::SchemaOptions) -> Self {
-        let mut e = self.with_permission(options.permission.clone());
-        if let Some(c) = &options.id {
-            e.id_codec = c.clone();
-        }
-        if let Some(c) = &options.cursor {
-            e.cursor_codec = c.clone();
-        }
-        e.csv = options.csv;
+        self.with_runtime(&crate::schema::Runtime::of(options))
+    }
+
+    /// The engine under a schema's run-time options
+    /// ([`crate::ir::SchemaIr::runtime`]); unset codecs are relay's.
+    pub fn with_runtime(self, runtime: &crate::schema::Runtime) -> Self {
+        let mut e = self.with_permission(runtime.permission.clone());
+        e.id_codec = runtime
+            .id
+            .clone()
+            .unwrap_or_else(|| Arc::new(crate::codec::RelayIdCodec));
+        e.cursor_codec = runtime
+            .cursor
+            .clone()
+            .unwrap_or_else(|| Arc::new(crate::codec::RelayCursorCodec));
+        e.csv = runtime.csv;
         e
+    }
+
+    /// Write directly to models a mutation plugin claims (see
+    /// [`Engine::direct`]). For the plugin's own, trusted executor only.
+    pub fn with_direct(mut self, direct: bool) -> Self {
+        self.direct = direct;
+        self
     }
 
     /// The engine under a permission bag (the one the schema was built with).
@@ -522,8 +549,8 @@ impl Engine {
             queries: Default::default(),
             trace: None,
             // an engine serving requests hands claimed writes to the
-            // registry's mutation plugin
-            direct: false,
+            // registry's mutation plugin; a plugin's own executor writes them
+            direct: self.direct,
         }
     }
 
@@ -575,16 +602,14 @@ impl Engine {
         }
     }
 
-    /// Whether requests run under Postgres row-level security: a config is
-    /// set, the backend is Postgres and some model enables RLS.
+    /// Whether requests run under Postgres row-level security: an
+    /// [`RlsConfig`](ormize::rls::runtime::RlsConfig) is set and the backend
+    /// is Postgres. Setting `rls` is the switch: every request then runs in
+    /// one transaction with its role and settings, whichever models declare
+    /// policies (a model's `options.rls` decides only the policies and DDL
+    /// `rls:sql` prints for its table).
     pub fn rls_active(&self) -> bool {
-        self.rls.is_some()
-            && self.pool.backend() == ormize::adapter::Backend::Postgres
-            && self
-                .registry
-                .models
-                .values()
-                .any(|m| m.definition.options.rls.as_ref().is_some_and(|r| r.enabled))
+        self.rls.is_some() && self.pool.backend() == ormize::adapter::Backend::Postgres
     }
 
     /// A primary or foreign key as a global id; `None` for null / `""`.
@@ -1996,6 +2021,7 @@ impl Engine {
     }
 
     /// Run a class method (`row: None`) or an instance method on `row`.
+    /// Run an exposed method, on [`Engine::method_conn`].
     pub async fn call_method(
         &self,
         model: &str,
@@ -2003,6 +2029,20 @@ impl Engine {
         args: &Map<String, Value>,
         row: Option<&RowObj>,
         sc: &ScopeCx,
+    ) -> Result<Value, Error> {
+        self.call_method_on(model, method, args, row, sc, self.method_conn(sc))
+            .await
+    }
+
+    /// Run an exposed method with `conn` as its connection (a savepoint, say).
+    pub(crate) async fn call_method_on(
+        &self,
+        model: &str,
+        method: &str,
+        args: &Map<String, Value>,
+        row: Option<&RowObj>,
+        sc: &ScopeCx,
+        conn: ormize::adapter::Pool,
     ) -> Result<Value, Error> {
         let m = self.model(model)?;
         let f = if row.is_some() {
@@ -2021,10 +2061,20 @@ impl Engine {
             args: args.clone(),
             context: sc.context.clone(),
             row: row.map(|r| r.row.clone()),
-            conn: self.pool.clone(),
+            conn,
             registry: self.registry.clone(),
         };
         f(call).await.map_err(orm_error)
+    }
+
+    /// Where a method runs its queries: the request's transaction under RLS
+    /// (so it reads and writes as the request's role, as gqlize hands a
+    /// method `context.transaction`), else the engine's connection.
+    pub(crate) fn method_conn(&self, sc: &ScopeCx) -> ormize::adapter::Pool {
+        match &sc.txn {
+            Some(t) => Arc::new(TxnConnection(t.clone())),
+            None => self.pool.clone(),
+        }
     }
 
     /// `override.<field>.output` on a row.
@@ -2155,6 +2205,8 @@ impl Engine {
             .model(model)
             .map(|m| m.primary_keys.clone())
             .unwrap_or_default();
+        // the upload's transforms, kept before planning borrows the request
+        let apply = request.apply.clone();
         let planned =
             ormize::csv::upload::plan(model, self.csv_limits(model), &pks, op, &mut request)?;
         let ids = self.ids(Some(model));
@@ -2166,7 +2218,9 @@ impl Engine {
             scope: Some(sc),
             args: Value::Object(args.clone()),
         };
-        let rows = writer.write_csv(model, op, &planned).await?;
+        let rows = writer
+            .write_csv(model, op, &planned, apply.as_ref())
+            .await?;
         Ok(rows.into_iter().map(|r| RowObj::plain(model, r)).collect())
     }
 
@@ -2237,5 +2291,54 @@ fn merge_where(a: Option<Value>, b: Option<Value>) -> Option<Value> {
     match (a, b) {
         (None, x) | (x, None) => x,
         (Some(a), Some(b)) => Some(serde_json::json!({ "and": [a, b] })),
+    }
+}
+
+/// An open transaction (or savepoint) as a shared connection: what a method
+/// gets as its `conn` inside a request's RLS transaction. It hands its
+/// adapter's own transaction out through `as_any`, so SeaORM entity paths
+/// (`SeaRef::of`) still find it.
+pub(crate) struct TxnConnection(pub(crate) Arc<dyn ormize::adapter::Transaction>);
+
+impl ormize::adapter::Connection for TxnConnection {
+    fn backend(&self) -> ormize::adapter::Backend {
+        self.0.backend()
+    }
+
+    fn query<'a>(
+        &'a self,
+        stmt: ormize::adapter::Stmt,
+        columns: &'a [ormize::adapter::ColumnSpec],
+    ) -> ormize::adapter::BoxFut<'a, Result<Vec<Vec<sea_orm::sea_query::Value>>, OrmError>> {
+        self.0.query(stmt, columns)
+    }
+
+    fn execute<'a>(
+        &'a self,
+        stmt: ormize::adapter::Stmt,
+    ) -> ormize::adapter::BoxFut<'a, Result<ormize::adapter::ExecResult, OrmError>> {
+        self.0.execute(stmt)
+    }
+
+    fn begin<'a>(
+        &'a self,
+    ) -> ormize::adapter::BoxFut<'a, Result<Box<dyn ormize::adapter::Transaction>, OrmError>> {
+        self.0.begin()
+    }
+
+    fn in_transaction(&self) -> bool {
+        true
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self.0.as_any()
+    }
+
+    fn for_reads(&self) -> &dyn ormize::adapter::Connection {
+        self.0.for_reads()
+    }
+
+    fn for_writes(&self) -> &dyn ormize::adapter::Connection {
+        self.0.for_writes()
     }
 }

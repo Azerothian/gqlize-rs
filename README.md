@@ -33,7 +33,10 @@ use gqlize::{engine::Engine, exec::{Executor, Request}, ormize::describe, Models
 # mod note { /* a SeaORM entity */ }
 # async fn run(conn: sea_orm::DatabaseConnection) {
 let registry = Arc::new(Models::new().model(describe::<note::Entity>("Note")).registry().unwrap());
-let schema = gqlize::try_build(&registry, &SchemaOptions::default()).unwrap();
+let options = SchemaOptions { csv: Some(Default::default()), ..Default::default() };
+let schema = gqlize::try_build(&registry, &options).unwrap();
+// the executor runs the engine under the schema's own options (permission,
+// codecs, CSV limits): there is no second place to pass them
 let exec = Executor::new(schema, Arc::new(Engine::new(registry, conn)));
 let response = exec.execute(Request::new("{ models { Note { edges { node { id body } } } } }")).await;
 # }

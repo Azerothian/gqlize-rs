@@ -224,6 +224,24 @@ fn invalid_schemas_fail_the_build() {
             && err.contains("  - Unknown type \"Nope\" in RootQuery.hello."),
         "{err}"
     );
+    // `gqlize build` (`build_artifact`) validates too, and writes nothing
+    let out = std::env::temp_dir().join(format!("gqlize-invalid-{}.json", std::process::id()));
+    let build = |options: &SchemaOptions| {
+        gqlize::snapshot::build_artifact(
+            &registry,
+            options,
+            &out,
+            &gqlize::snapshot::BuildArtifactOptions::default(),
+        )
+    };
+    let err = build(&options).unwrap_err();
+    assert!(
+        err.contains("  - Unknown type \"Nope\" in RootQuery.hello."),
+        "{err}"
+    );
+    assert!(!out.exists());
     options.skip_validation = true;
     assert!(gqlize::try_build(&registry, &options).is_ok());
+    assert!(build(&options).is_ok());
+    std::fs::remove_file(&out).ok();
 }

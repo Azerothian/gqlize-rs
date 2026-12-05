@@ -13,10 +13,19 @@
 //! - leaf output coercion (`Int cannot represent ...`);
 //! - `errors` before `data` in the response.
 //!
-//! Fields run one after another in document order. gqlize patches graphql-js
-//! to run mutation selection sets serially at every depth; queries have no
-//! side effects, so serial query execution only fixes the error order, which
-//! for gqlize's resolvers is document order too.
+//! Fields of one object run one after another in document order. gqlize
+//! patches graphql-js to run mutation selection sets serially at every depth;
+//! queries have no side effects, so serial query execution only fixes the
+//! error order, which for gqlize's resolvers is document order too. The items
+//! of a list complete concurrently, as graphql-js's promises do, so sibling
+//! relationship reads batch into one query (one at a time under incremental
+//! delivery).
+//!
+//! [`Executor::new`] runs its engine under the options the schema was built
+//! with ([`Schema::runtime`]). A request under Postgres RLS runs in one
+//! transaction; in a mutation, each write unit (a mutation entry, a CSV
+//! upload or import, a method call) is a savepoint rolled back when it fails,
+//! as gqlize gives each its own transaction.
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -59,6 +68,12 @@ pub struct Request {
     /// graphql-js `experimentalFragmentArguments` for this request (`None`:
     /// the executor's [`Executor::with_fragment_arguments`]).
     pub fragment_arguments: Option<bool>,
+    /// Write directly to models a mutation plugin claims, instead of handing
+    /// the writes to the plugin (`ScopeCx::direct`; `None`: the engine's
+    /// [`Engine::direct`], `false` by default). Only for a trusted caller
+    /// running writes a plugin handed off (a system or worker process); never
+    /// set it from anything a client sends.
+    pub direct: Option<bool>,
 }
 
 impl Request {
@@ -94,6 +109,11 @@ impl Request {
     }
     pub fn without_filters(mut self, names: &[&str]) -> Self {
         self.without_filters = names.iter().map(|n| n.to_string()).collect();
+        self
+    }
+    /// See [`Request::direct`].
+    pub fn direct(mut self, direct: bool) -> Self {
+        self.direct = Some(direct);
         self
     }
 }
@@ -239,6 +259,12 @@ struct Cx<'a> {
     /// Incremental delivery's state (`experimentalExecuteIncrementally`);
     /// `None` for a plain execution.
     inc: Option<Mutex<IncState>>,
+    /// A mutation under RLS: each method call runs in a savepoint of the
+    /// request's transaction, rolled back when the method fails (gqlize runs
+    /// it in a transaction of its own).
+    savepoints: bool,
+    /// Serialises those savepoints (list items complete concurrently).
+    method_lock: tokio::sync::Mutex<()>,
 }
 
 type LookaheadCache = HashMap<(Vec<usize>, usize), Arc<Sel>>;
@@ -514,11 +540,17 @@ impl<'a> Cx<'a> {
 }
 
 impl Executor {
+    /// An executor serving `schema` with `engine`. The engine runs under the
+    /// options the schema was built with ([`Schema::runtime`]: permission,
+    /// codecs, CSV limits), whatever it was given before, so the two cannot
+    /// disagree; the rest of the engine (connection, RLS, `onScopeMiss`,
+    /// `direct`) is kept. An engine shared elsewhere is copied.
     pub fn new(schema: Schema, engine: Arc<Engine>) -> Self {
         let types = introspection::type_map(&schema)
             .into_iter()
             .map(str::to_string)
             .collect();
+        let engine = Arc::new(Arc::unwrap_or_clone(engine).with_runtime(&schema.runtime));
         Executor {
             schema: Arc::new(schema),
             engine,
@@ -689,11 +721,17 @@ impl Executor {
             source,
             fragments,
             vars,
-            scope: self.engine.scope_cx(req.context.clone()),
+            scope: {
+                let mut sc = self.engine.scope_cx(req.context.clone());
+                sc.direct = req.direct.unwrap_or(sc.direct);
+                sc
+            },
             errors: Mutex::new((Vec::new(), Vec::new())),
             subfields: Mutex::new(HashMap::new()),
             lookaheads: Mutex::new(HashMap::new()),
             inc: None,
+            savepoints: false,
+            method_lock: Default::default(),
         };
         let grouped = cx
             .collect_sub_root(&root, &op.selection_set)
@@ -852,6 +890,7 @@ impl Executor {
                 vars,
                 scope: {
                     let mut sc = self.engine.scope_cx(req.context.clone());
+                    sc.direct = req.direct.unwrap_or(sc.direct);
                     sc.bypass = req.without_filters.iter().cloned().collect();
                     if rls_txn.is_some() {
                         // a query's transaction holds its reads and nothing
@@ -872,6 +911,8 @@ impl Executor {
                 subfields: Mutex::new(HashMap::new()),
                 lookaheads: Mutex::new(HashMap::new()),
                 inc: incremental.then(|| Mutex::new(IncState::new())),
+                savepoints: rls_txn.is_some() && op.operation == OperationType::Mutation,
+                method_lock: Default::default(),
             };
             let root = match op.operation {
                 OperationType::Query => Some(self.schema.query.as_str()),
@@ -963,7 +1004,36 @@ impl Executor {
             (data, errors, inc)
         };
         if let Some(t) = rls_txn {
-            if let Err(e) = t.commit().await {
+            // Every write unit (a mutation entry, a CSV upload or import, a
+            // method call in a mutation) ran in a savepoint, rolled back if it
+            // failed, so what is left is what gqlize would have committed. A
+            // database error outside those (a read below a mutation's result)
+            // aborts the whole transaction, and Postgres turns its COMMIT into a
+            // silent ROLLBACK: say so rather than report the writes as done.
+            let aborted = match (op.operation, errors.is_empty()) {
+                (OperationType::Mutation, false) => t
+                    .query(
+                        ormize::adapter::Stmt::raw("SELECT 1 AS ok"),
+                        &[ormize::adapter::ColumnSpec::new(
+                            "ok",
+                            sea_orm::sea_query::ColumnType::Integer,
+                        )],
+                    )
+                    .await
+                    .err(),
+                _ => None,
+            };
+            let done = match aborted {
+                Some(e) => {
+                    errors.push(GqlError::new(format!(
+                        "the request's transaction was rolled back: {}",
+                        e.message
+                    )));
+                    t.rollback().await
+                }
+                None => t.commit().await,
+            };
+            if let Err(e) = done {
                 errors.push(GqlError::new(e.message));
             }
             // writes on the transaction: invalidated again now it has committed
@@ -1345,6 +1415,45 @@ fn leaf_opt(v: Option<String>) -> Resolved {
         .unwrap_or(Resolved::Null)
 }
 
+/// Run an exposed method. In a mutation under RLS it runs in a savepoint of
+/// the request's transaction, released when it succeeds and rolled back when
+/// it fails, as gqlize runs a method in a transaction of its own: a failed
+/// method leaves no writes behind.
+async fn call_method(
+    cx: &Cx<'_>,
+    model: &str,
+    method: &str,
+    args: &Map<String, Value>,
+    row: Option<&RowObj>,
+) -> Result<Value, Error> {
+    let engine = cx.engine;
+    let txn = match &cx.scope.txn {
+        Some(t) if cx.savepoints => t,
+        _ => {
+            return engine
+                .call_method(model, method, args, row, &cx.scope)
+                .await
+        }
+    };
+    let _serial = cx.method_lock.lock().await;
+    let savepoint: Arc<dyn ormize::adapter::Transaction> =
+        Arc::from(txn.begin().await.map_err(crate::engine::orm_error)?);
+    let conn = Arc::new(crate::engine::TxnConnection(savepoint.clone()));
+    let result = engine
+        .call_method_on(model, method, args, row, &cx.scope, conn)
+        .await;
+    match result {
+        Ok(v) => {
+            savepoint.commit().await.map_err(crate::engine::orm_error)?;
+            Ok(v)
+        }
+        Err(e) => {
+            savepoint.rollback().await.ok();
+            Err(e)
+        }
+    }
+}
+
 /// Run a field's resolver.
 async fn resolve<'a>(
     cx: &'a Cx<'a>,
@@ -1442,15 +1551,11 @@ async fn resolve<'a>(
             Ok(Resolved::Obj(Obj::Page(Arc::new(page))))
         }
         Resolve::ClassMethod { model, method, .. } => {
-            let v = engine
-                .call_method(model, method, args, None, &cx.scope)
-                .await?;
+            let v = call_method(cx, model, method, args, None).await?;
             Ok(cx.method_value(&def.ty, v))
         }
         Resolve::InstanceMethod { model, method } => {
-            let v = engine
-                .call_method(model, method, args, Some(row(obj)?), &cx.scope)
-                .await?;
+            let v = call_method(cx, model, method, args, Some(row(obj)?)).await?;
             Ok(cx.method_value(&def.ty, v))
         }
         Resolve::Extend(f) => {

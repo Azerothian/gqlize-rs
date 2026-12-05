@@ -2,8 +2,11 @@
 //!
 //! A Rust port of [gqlize](https://github.com/Azerothian/gqlize): the same
 //! GraphQL schema, byte for byte, and the same answers on the wire, from
-//! gqlize-style model definitions, on top of the parton SeaORM and axum
-//! slices.
+//! gqlize-style model definitions or SeaORM entities, over
+//! [ormize](https://github.com/Azerothian/ormize-rs) (the model layer,
+//! re-exported as [`ormize`]). This crate is only the GraphQL projection: it
+//! takes a request and returns a response, with no HTTP (parton-rs's
+//! `parton-gqlize` serves it).
 //!
 //! Conformance is proven against the real gqlize: the fixtures under
 //! `tests/conformance/fixtures` run through gqlize (`conformance/regen.sh`) to

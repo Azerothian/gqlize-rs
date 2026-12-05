@@ -345,7 +345,7 @@ mod extend {
                 let entry =
                     json!({ "where": { "done": { "eq": true } }, "input": { "done": false } });
                 let rows = writer
-                    .update(&*c.pool, "Task", &entry)
+                    .update(&*c.pool, "Task", &entry, None)
                     .await
                     .map_err(|e| e.message)?;
                 Ok(json!(rows.len()))

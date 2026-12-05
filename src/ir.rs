@@ -201,6 +201,9 @@ impl DirectiveDef {
 /// and introspection types, which the printer leaves out), and directives.
 #[derive(Debug, Clone)]
 pub struct SchemaIr<R> {
+    /// The run-time options the schema was built with (permission, codecs,
+    /// CSV limits): what [`crate::exec::Executor::new`] runs its engine under.
+    pub runtime: crate::schema::Runtime,
     /// The schema's own description (gqlize `options.root.description`).
     pub description: Option<String>,
     pub query: String,
@@ -267,6 +270,7 @@ impl<R> SchemaIr<R> {
         }
         types.sort_by(|a, b| natural_compare(a.name(), b.name()));
         SchemaIr {
+            runtime: self.runtime.clone(),
             description: self.description.clone(),
             query: self.query.clone(),
             mutation: self.mutation.clone(),

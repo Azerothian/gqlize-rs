@@ -664,7 +664,8 @@ pub fn run(config: &CliConfig, argv: &[String], out: &mut dyn Write, err: &mut d
         }
     };
     if args.version {
-        let _ = writeln!(out, "{}", env!("CARGO_PKG_VERSION"));
+        // gqlize prints its own `VERSION`: the gqlize this crate reproduces
+        let _ = writeln!(out, "{}", crate::snapshot::GQLIZE_VERSION);
         return 0;
     }
     if args.help {
