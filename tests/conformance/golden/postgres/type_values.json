@@ -1,0 +1,253 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Item(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [ItemOrderBy]\n    where: GQLTQueryItemWhere\n  ): ItemList\n}\n\ntype ItemList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Item\"\"\"\n  edges: [ItemEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Item edge\"\"\"\ntype ItemEdge {\n  node: Item\n  cursor: String!\n}\n\ntype Item implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  label: String!\n  price: String\n  views: String\n  weight: Float\n  ratio: Float\n  launched: String\n  meta: GQLTJson\n  uuid: String\n}\n\n\"\"\"The `JSON` scalar type represents raw JSON as values.\"\"\"\nscalar GQLTJson\n\nenum ItemOrderBy {\n  idASC\n  idDESC\n  labelASC\n  labelDESC\n  priceASC\n  priceDESC\n  viewsASC\n  viewsDESC\n  weightASC\n  weightDESC\n  ratioASC\n  ratioDESC\n  launchedASC\n  launchedDESC\n  metaASC\n  metaDESC\n  uuidASC\n  uuidDESC\n}\n\ninput GQLTQueryItemWhere {\n  id: GQLTQueryItemWhereid\n  label: GQLTQueryItemWherelabel\n  price: GQLTQueryItemWhereprice\n  views: GQLTQueryItemWhereviews\n  weight: GQLTQueryItemWhereweight\n  ratio: GQLTQueryItemWhereratio\n  launched: GQLTQueryItemWherelaunched\n  meta: GQLTQueryItemWheremeta\n  uuid: GQLTQueryItemWhereuuid\n  or: [GQLTQueryItemWhere]\n  and: [GQLTQueryItemWhere]\n}\n\ninput GQLTQueryItemWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryItemWherelabel {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWhereprice {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWhereviews {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWhereweight {\n  eq: Float\n  ne: Float\n  gt: Float\n  gte: Float\n  lte: Float\n  lt: Float\n  not: Float\n  is: Float\n  like: Float\n  notLike: Float\n  iLike: Float\n  notILike: Float\n  startsWith: Float\n  endsWith: Float\n  substring: Float\n  in: [Float]\n  notIn: [Float]\n  contains: [Float]\n  contained: [Float]\n  between: [Float]\n  notBetween: [Float]\n  overlap: [Float]\n  adjacent: [Float]\n  strictLeft: [Float]\n  strictRight: [Float]\n  noExtendRight: [Float]\n  noExtendLeft: [Float]\n}\n\ninput GQLTQueryItemWhereratio {\n  eq: Float\n  ne: Float\n  gt: Float\n  gte: Float\n  lte: Float\n  lt: Float\n  not: Float\n  is: Float\n  like: Float\n  notLike: Float\n  iLike: Float\n  notILike: Float\n  startsWith: Float\n  endsWith: Float\n  substring: Float\n  in: [Float]\n  notIn: [Float]\n  contains: [Float]\n  contained: [Float]\n  between: [Float]\n  notBetween: [Float]\n  overlap: [Float]\n  adjacent: [Float]\n  strictLeft: [Float]\n  strictRight: [Float]\n  noExtendRight: [Float]\n  noExtendLeft: [Float]\n}\n\ninput GQLTQueryItemWherelaunched {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWheremeta {\n  eq: GQLTJson\n  ne: GQLTJson\n  gt: GQLTJson\n  gte: GQLTJson\n  lte: GQLTJson\n  lt: GQLTJson\n  not: GQLTJson\n  is: GQLTJson\n  like: GQLTJson\n  notLike: GQLTJson\n  iLike: GQLTJson\n  notILike: GQLTJson\n  startsWith: GQLTJson\n  endsWith: GQLTJson\n  substring: GQLTJson\n  in: [GQLTJson]\n  notIn: [GQLTJson]\n  contains: [GQLTJson]\n  contained: [GQLTJson]\n  between: [GQLTJson]\n  notBetween: [GQLTJson]\n  overlap: [GQLTJson]\n  adjacent: [GQLTJson]\n  strictLeft: [GQLTJson]\n  strictRight: [GQLTJson]\n  noExtendRight: [GQLTJson]\n  noExtendLeft: [GQLTJson]\n}\n\ninput GQLTQueryItemWhereuuid {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Item(\n    \"\"\"This will create a new element for Item\"\"\"\n    create: [ItemRequiredInput]\n\n    \"\"\"This will update a new element for Item\"\"\"\n    update: [ItemUpdateInput]\n\n    \"\"\"\n    This will find elements for Item and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [ItemSelectInput]\n\n    \"\"\"This will delete a new element for Item\"\"\"\n    delete: [GQLTQueryItemWhere]\n  ): [Item]\n}\n\n\"\"\"\"\"\"\ninput ItemRequiredInput {\n  label: String!\n  price: String\n  views: String\n  weight: Float\n  ratio: Float\n  launched: String\n  meta: GQLTJson\n  uuid: String\n}\n\n\"\"\"\"\"\"\ninput ItemUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryItemWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: ItemOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ItemOptionalInput {\n  label: String\n  price: String\n  views: String\n  weight: Float\n  ratio: Float\n  launched: String\n  meta: GQLTJson\n  uuid: String\n}\n\n\"\"\"\"\"\"\ninput ItemSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryItemWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ItemOptionalInput\n}",
+  "cases": [
+    {
+      "name": "all values",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.50",
+                    "views": "42",
+                    "weight": 1.5,
+                    "ratio": 0.25,
+                    "launched": "2024-02-29",
+                    "meta": {
+                      "k": [
+                        1,
+                        "two"
+                      ]
+                    },
+                    "uuid": "7f1c2b9e-3a4d-4e5f-8a6b-1c2d3e4f5a6b"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3.00",
+                    "views": "9007199254740993",
+                    "weight": 0.1,
+                    "ratio": 1e-7,
+                    "launched": "1999-12-31",
+                    "meta": [
+                      1,
+                      2
+                    ],
+                    "uuid": "00000000-0000-0000-0000-000000000001"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "c",
+                    "price": "0.10",
+                    "views": "0",
+                    "weight": -2,
+                    "ratio": 12345.678,
+                    "launched": null,
+                    "meta": null,
+                    "uuid": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "d",
+                    "price": null,
+                    "views": null,
+                    "weight": null,
+                    "ratio": null,
+                    "launched": null,
+                    "meta": null,
+                    "uuid": null
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "order by price",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "d",
+                    "price": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.50"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3.00"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "c",
+                    "price": "0.10"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "filter price",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.50"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3.00"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "filter views",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "views": "42"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "views": "9007199254740993"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "create",
+      "response": {
+        "data": {
+          "models": {
+            "Item": [
+              {
+                "label": "e",
+                "price": "7.25",
+                "views": "123",
+                "weight": 2.5,
+                "ratio": 3.5,
+                "launched": "2020-01-01",
+                "meta": {
+                  "x": true
+                },
+                "uuid": "11111111-2222-4333-8444-555555555555"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "update price",
+      "response": {
+        "data": {
+          "models": {
+            "Item": [
+              {
+                "label": "c",
+                "price": "99.9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "after writes",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.50",
+                    "views": "42",
+                    "launched": "2024-02-29"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3.00",
+                    "views": "9007199254740993",
+                    "launched": "1999-12-31"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "c",
+                    "price": "99.90",
+                    "views": "0",
+                    "launched": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "d",
+                    "price": null,
+                    "views": null,
+                    "launched": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "e",
+                    "price": "7.25",
+                    "views": "123",
+                    "launched": "2020-01-01"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -143,6 +143,8 @@ pub struct Argument {
 #[derive(Debug, Clone)]
 pub struct FragmentSpread {
     pub name: Name,
+    /// graphql-js `experimentalFragmentArguments`: `...F(a: 1)`.
+    pub arguments: Vec<Argument>,
     pub directives: Vec<Directive>,
     pub pos: usize,
 }
@@ -158,6 +160,8 @@ pub struct InlineFragment {
 #[derive(Debug, Clone)]
 pub struct FragmentDefinition {
     pub name: Name,
+    /// graphql-js `experimentalFragmentArguments`: `fragment F($a: Int)`.
+    pub variables: Vec<VariableDefinition>,
     pub type_condition: Name,
     pub directives: Vec<Directive>,
     pub selection_set: SelectionSet,
@@ -199,14 +203,29 @@ pub struct ObjectField {
 
 pub struct Parser<'a> {
     lexer: Lexer<'a>,
+    fragment_arguments: bool,
+}
+
+/// graphql-js `ParseOptions`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct ParseOptions {
+    /// `experimentalFragmentArguments`: fragments declare variables and
+    /// spreads pass them (`fragment F($a: Int) on T`, `...F(a: 1)`).
+    pub fragment_arguments: bool,
 }
 
 type R<T> = Result<T, GqlError>;
 
 /// graphql-js `parse()` for an executable document.
 pub fn parse(source: &str) -> Result<Document, GqlError> {
+    parse_with(source, ParseOptions::default())
+}
+
+/// graphql-js `parse(source, options)`.
+pub fn parse_with(source: &str, options: ParseOptions) -> Result<Document, GqlError> {
     let mut p = Parser {
         lexer: Lexer::new(source),
+        fragment_arguments: options.fragment_arguments,
     };
     p.lexer.advance()?;
     p.document()
@@ -216,6 +235,7 @@ pub fn parse(source: &str) -> Result<Document, GqlError> {
 pub fn parse_value(source: &str) -> Result<ValueNode, GqlError> {
     let mut p = Parser {
         lexer: Lexer::new(source),
+        fragment_arguments: false,
     };
     p.lexer.advance()?;
     let v = p.value(true)?;
@@ -599,9 +619,15 @@ impl<'a> Parser<'a> {
             self.token().kind == Kind::Name && self.token().value.as_deref() == Some("on");
         if !has_type_condition && self.peek(Kind::Name) {
             let name = self.name()?;
+            let arguments = if self.fragment_arguments && self.peek(Kind::ParenL) {
+                self.arguments(false)?
+            } else {
+                Vec::new()
+            };
             let directives = self.directives(false)?;
             return Ok(Selection::FragmentSpread(FragmentSpread {
                 name,
+                arguments,
                 directives,
                 pos,
             }));
@@ -629,12 +655,18 @@ impl<'a> Parser<'a> {
             return Err(self.unexpected(None));
         }
         let name = self.name()?;
+        let variables = if self.fragment_arguments {
+            self.optional_many(Kind::ParenL, Kind::ParenR, |p| p.variable_definition())?
+        } else {
+            Vec::new()
+        };
         self.expect_keyword("on")?;
         let type_condition = self.name()?;
         let directives = self.directives(false)?;
         let selection_set = self.selection_set()?;
         Ok(FragmentDefinition {
             name,
+            variables,
             type_condition,
             directives,
             selection_set,

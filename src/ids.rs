@@ -137,9 +137,22 @@ impl KeyTranslator for GlobalIds<'_> {
                 (Some(t), Value::Number(n)) => self.decode(model, k, &t, &n.to_string())?,
                 _ => v.clone(),
             };
+            out.insert(k.clone(), nv);
+        }
+        Ok(out)
+    }
+
+    fn normalize(
+        &self,
+        model: &str,
+        input: Map<String, Value>,
+    ) -> Result<Map<String, Value>, OrmError> {
+        let m = self.model(model)?;
+        let mut out = Map::new();
+        for (k, nv) in input {
             // a decoded key is text; an integer column holds a number (the
             // row a write returns is read by later lookups)
-            let integer = m.fields.get(k).is_some_and(|f| {
+            let integer = m.fields.get(&k).is_some_and(|f| {
                 matches!(
                     f.data_type.name.as_str(),
                     "INTEGER" | "BIGINT" | "SMALLINT" | "TINYINT" | "MEDIUMINT"
@@ -152,7 +165,7 @@ impl KeyTranslator for GlobalIds<'_> {
                     .unwrap_or(Value::String(s)),
                 other => other,
             };
-            out.insert(k.clone(), nv);
+            out.insert(k, nv);
         }
         Ok(out)
     }

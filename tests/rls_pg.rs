@@ -43,11 +43,17 @@ fn models() -> Models {
         ..Default::default()
     };
     options.policies.insert("owner".into(), policy);
-    Models::new().model(
-        describe::<note::Entity>("Note")
-            .writable("ownerId")
-            .rls(options),
-    )
+    // with the read cache: a query's RLS transaction holds only its reads,
+    // so they are cached, keyed on the reader's role and settings
+    Models::new()
+        .cache(ormize::cache::CacheOptions::new(Arc::new(
+            ormize::cache::MemoryCacheStore::new(100),
+        )))
+        .model(
+            describe::<note::Entity>("Note")
+                .writable("ownerId")
+                .rls(options),
+        )
 }
 
 async fn gql(exec: &Executor, user: i64, query: &str) -> Value {
@@ -133,6 +139,31 @@ async fn policies_follow_the_request() {
         assert_eq!(
             gql(&exec, 2, list).await,
             json!({ "data": { "models": { "Note": { "total": 1, "edges": [{ "node": { "body": "theirs" } }] } } } })
+        );
+        // a row written behind the cache's back: user 1's page is served from
+        // the cache (their own entry), user 2 still reads their own
+        conn.execute_unprepared("INSERT INTO notes (body, owner_id) VALUES ('sneaky', 1)")
+            .await
+            .unwrap();
+        assert_eq!(
+            gql(&exec, 1, list).await["data"]["models"]["Note"]["total"],
+            2
+        );
+        assert_eq!(
+            gql(&exec, 2, list).await["data"]["models"]["Note"]["total"],
+            1
+        );
+        // a write through gqlize invalidates (again once its transaction
+        // commits): the next read sees both new rows
+        let create =
+            r#"mutation { models { Note(create: [{ body: "new", ownerId: 1 }]) { body } } }"#;
+        assert_eq!(
+            gql(&exec, 1, create).await,
+            json!({ "data": { "models": { "Note": [{ "body": "new" }] } } })
+        );
+        assert_eq!(
+            gql(&exec, 1, list).await["data"]["models"]["Note"]["total"],
+            4
         );
         // a row the policy hides cannot be updated either
         let update = r#"mutation { models { Note(update: [{ where: { body: { eq: "theirs" } }, input: { body: "taken" } }]) { body } } }"#;

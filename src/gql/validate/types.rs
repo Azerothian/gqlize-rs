@@ -119,9 +119,9 @@ pub(super) struct Meta {
 impl Meta {
     pub fn new() -> Self {
         Meta {
-            schema: crate::gql::meta::schema_field(),
-            type_: crate::gql::meta::type_field(),
-            typename: crate::gql::meta::typename_field(),
+            schema: crate::gql::meta::schema_field().clone(),
+            type_: crate::gql::meta::type_field().clone(),
+            typename: crate::gql::meta::typename_field().clone(),
         }
     }
 }
@@ -322,10 +322,13 @@ fn collect<'a>(ir: &'a Schema, name: &'a str, seen: &mut IndexMap<&'a str, ()>) 
     }
 }
 
-/// A port of graphql-js `TypeInfo` (without fragment arguments, which the
-/// parser does not accept).
+/// A port of graphql-js `TypeInfo` (fragment arguments included).
 pub(super) struct TypeInfo<'a> {
     sch: &'a Sch<'a>,
+    /// The document's fragments (`getFragmentSignatureByName`).
+    fragments: std::collections::HashMap<&'a str, &'a crate::gql::parser::FragmentDefinition>,
+    /// The fragment a spread being visited names (`getFragmentSignature`).
+    fragment_signature: Option<&'a crate::gql::parser::FragmentDefinition>,
     type_stack: Vec<Option<Ty<'a>>>,
     parent_type_stack: Vec<Option<&'a TDef>>,
     input_type_stack: Vec<Option<Ty<'a>>>,
@@ -339,6 +342,8 @@ impl<'a> TypeInfo<'a> {
     pub fn new(sch: &'a Sch<'a>) -> Self {
         TypeInfo {
             sch,
+            fragments: Default::default(),
+            fragment_signature: None,
             type_stack: Vec::new(),
             parent_type_stack: Vec::new(),
             input_type_stack: Vec::new(),
@@ -374,10 +379,46 @@ impl<'a> TypeInfo<'a> {
     pub fn argument(&self) -> Option<&'a InputValue> {
         self.argument
     }
+    pub fn set_fragments(
+        &mut self,
+        fragments: std::collections::HashMap<&'a str, &'a crate::gql::parser::FragmentDefinition>,
+    ) {
+        self.fragments = fragments;
+    }
+    pub fn fragment_signature(&self) -> Option<&'a crate::gql::parser::FragmentDefinition> {
+        self.fragment_signature
+    }
 
     pub fn enter(&mut self, node: Node<'a>) {
         let sch = self.sch;
         match node {
+            Node::Document(d) => {
+                self.fragments = d
+                    .definitions
+                    .iter()
+                    .filter_map(|def| match def {
+                        crate::gql::parser::Definition::Fragment(f) => {
+                            Some((f.name.value.as_str(), f))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+            }
+            Node::FragmentSpread(s) => {
+                self.fragment_signature = self.fragments.get(s.name.value.as_str()).copied();
+            }
+            Node::FragmentArgument(a) => {
+                // graphql-js pushes the input type only (no default value)
+                let def = self.fragment_signature.and_then(|f| {
+                    f.variables
+                        .iter()
+                        .find(|v| v.variable.value == a.name.value)
+                });
+                let ty = def
+                    .and_then(|d| sch.type_from_ast(&d.ty))
+                    .filter(|t| t.is_input());
+                self.input_type_stack.push(ty);
+            }
             Node::SelectionSet(_) => {
                 let named = self
                     .get_type()
@@ -455,6 +496,12 @@ impl<'a> TypeInfo<'a> {
 
     pub fn leave(&mut self, node: Node<'a>) {
         match node {
+            Node::FragmentSpread(_) => self.fragment_signature = None,
+            Node::FragmentArgument(_) => {
+                // as graphql-js: a default value popped that was never pushed
+                self.default_value_stack.pop();
+                self.input_type_stack.pop();
+            }
             Node::SelectionSet(_) => {
                 self.parent_type_stack.pop();
             }

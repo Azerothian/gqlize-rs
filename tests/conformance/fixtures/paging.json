@@ -111,10 +111,7 @@
     },
     {
       "name": "before i0",
-      "query": "{ models { Task(before: \"WyJUYXNrIiwwXQ==\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Task(before: \"WyJUYXNrIiwwXQ==\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
     },
     {
       "name": "unpadded cursor",

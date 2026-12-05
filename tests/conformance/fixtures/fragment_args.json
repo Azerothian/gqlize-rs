@@ -1,0 +1,188 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "default",
+      "query": "{ models { ...F } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "argument",
+      "query": "{ models { ...F(first: 2) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "operation variable",
+      "query": "query ($n: Int) { models { ...F(first: $n) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true,
+      "variables": {
+        "n": 3
+      }
+    },
+    {
+      "name": "operation variable not given",
+      "query": "query ($n: Int) { models { ...F(first: $n) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "directive",
+      "query": "{ models { Task(orderBy: [idASC], first: 2) { edges { node { ...G(show: false) } } } } } fragment G($show: Boolean!) on Task { name done @include(if: $show) }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "nested",
+      "query": "{ models { ...Outer(k: 2) } } fragment Outer($k: Int) on QueryModels { ...F(first: $k) } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "nested unset",
+      "query": "{ models { ...Outer } } fragment Outer($k: Int) on QueryModels { ...F(first: $k) } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "shadowing",
+      "query": "query ($first: Int) { models { a: Task(first: $first, orderBy: [idASC]) { total edges { node { name } } } ...F(first: 1) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true,
+      "variables": {
+        "first": 3
+      }
+    },
+    {
+      "name": "list item",
+      "query": "{ models { ...L } } fragment L($n: String) on QueryModels { Task(where: { name: { in: [$n, \"Sweep\"] } }, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "object field",
+      "query": "{ models { ...O(n: \"Sweep\") } } fragment O($n: String, $m: String) on QueryModels { Task(where: { name: { eq: $n, ne: $m } }) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "unknown argument",
+      "query": "{ models { ...F(frist: 2) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "required argument",
+      "query": "{ models { ...H } } fragment H($n: Int!) on QueryModels { Task(first: $n) { total } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "unused variable",
+      "query": "{ models { ...U } } fragment U($x: Int) on QueryModels { Task { total } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "undefined variable",
+      "query": "{ models { ...V } } fragment V($x: Int) on QueryModels { Task(first: $x, last: $zz) { total } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "conflicting spreads",
+      "query": "{ models { ...F(first: 1) ...F(first: 2) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "same spreads",
+      "query": "{ models { ...F(first: 2) ...F(first: 2) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "wrong type",
+      "query": "{ models { ...F(first: \"two\") } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }",
+      "fragmentArguments": true
+    },
+    {
+      "name": "nullable variable for non-null",
+      "query": "query ($s: Boolean) { models { Task(first: 1) { edges { node { ...G(show: $s) } } } } } fragment G($show: Boolean!) on Task { name done @include(if: $show) }",
+      "fragmentArguments": true,
+      "variables": {
+        "s": true
+      }
+    },
+    {
+      "name": "without the option",
+      "query": "{ models { ...F(first: 2) } } fragment F($first: Int = 1) on QueryModels { Task(first: $first, orderBy: [idASC]) { edges { node { name } } } }"
+    }
+  ]
+}

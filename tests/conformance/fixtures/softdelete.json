@@ -99,16 +99,15 @@
     {
       "name": "nested deleted",
       "query": "{ models { Folder { edges { node { name notes(deleted: INCLUDE) { total edges { node { text } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "eager-loaded hasMany children come back in the database's join order in gqlize (Postgres: not by id); parton orders by primary key"
+      "compareOn": {
+        "mysql": "unordered"
+      },
+      "deviation": "MySQL plans this JOIN as a hash join or an index lookup by InnoDB's statistics, which it recalculates in the background, so the JOIN's row order (which orders a JOINed collection) is not fixed on MySQL"
     },
     {
       "name": "include deleted",
       "query": "{ models { Folder(include: [{ notes: { deleted: ONLY } }]) { total edges { node { name } } } } }",
-      "compare": "mask-dates",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "compare": "mask-dates"
     },
     {
       "name": "single deleted",

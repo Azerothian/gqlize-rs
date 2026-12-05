@@ -1,6 +1,1037 @@
 {
   "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
   "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Probe(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [ProbeOrderBy]\n    where: GQLTQueryProbeWhere\n  ): ProbeList\n}\n\ntype ProbeList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Probe\"\"\"\n  edges: [ProbeEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Probe edge\"\"\"\ntype ProbeEdge {\n  node: Probe\n  cursor: String!\n}\n\ntype Probe implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  label: String!\n  n: Int!\n  flag: Boolean!\n  note: String\n}\n\nenum ProbeOrderBy {\n  idASC\n  idDESC\n  labelASC\n  labelDESC\n  nASC\n  nDESC\n  flagASC\n  flagDESC\n  noteASC\n  noteDESC\n}\n\ninput GQLTQueryProbeWhere {\n  id: GQLTQueryProbeWhereid\n  label: GQLTQueryProbeWherelabel\n  n: GQLTQueryProbeWheren\n  flag: GQLTQueryProbeWhereflag\n  note: GQLTQueryProbeWherenote\n  or: [GQLTQueryProbeWhere]\n  and: [GQLTQueryProbeWhere]\n}\n\ninput GQLTQueryProbeWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryProbeWherelabel {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryProbeWheren {\n  eq: Int\n  ne: Int\n  gt: Int\n  gte: Int\n  lte: Int\n  lt: Int\n  not: Int\n  is: Int\n  like: Int\n  notLike: Int\n  iLike: Int\n  notILike: Int\n  startsWith: Int\n  endsWith: Int\n  substring: Int\n  in: [Int]\n  notIn: [Int]\n  contains: [Int]\n  contained: [Int]\n  between: [Int]\n  notBetween: [Int]\n  overlap: [Int]\n  adjacent: [Int]\n  strictLeft: [Int]\n  strictRight: [Int]\n  noExtendRight: [Int]\n  noExtendLeft: [Int]\n}\n\ninput GQLTQueryProbeWhereflag {\n  eq: Boolean\n  ne: Boolean\n  gt: Boolean\n  gte: Boolean\n  lte: Boolean\n  lt: Boolean\n  not: Boolean\n  is: Boolean\n  like: Boolean\n  notLike: Boolean\n  iLike: Boolean\n  notILike: Boolean\n  startsWith: Boolean\n  endsWith: Boolean\n  substring: Boolean\n  in: [Boolean]\n  notIn: [Boolean]\n  contains: [Boolean]\n  contained: [Boolean]\n  between: [Boolean]\n  notBetween: [Boolean]\n  overlap: [Boolean]\n  adjacent: [Boolean]\n  strictLeft: [Boolean]\n  strictRight: [Boolean]\n  noExtendRight: [Boolean]\n  noExtendLeft: [Boolean]\n}\n\ninput GQLTQueryProbeWherenote {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Probe(\n    \"\"\"This will create a new element for Probe\"\"\"\n    create: [ProbeRequiredInput]\n\n    \"\"\"This will update a new element for Probe\"\"\"\n    update: [ProbeUpdateInput]\n\n    \"\"\"\n    This will find elements for Probe and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [ProbeSelectInput]\n\n    \"\"\"This will delete a new element for Probe\"\"\"\n    delete: [GQLTQueryProbeWhere]\n  ): [Probe]\n}\n\n\"\"\"\"\"\"\ninput ProbeRequiredInput {\n  label: String!\n  n: Int!\n  flag: Boolean\n  note: String\n}\n\n\"\"\"\"\"\"\ninput ProbeUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryProbeWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: ProbeOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProbeOptionalInput {\n  label: String\n  n: Int\n  flag: Boolean\n  note: String\n}\n\n\"\"\"\"\"\"\ninput ProbeSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryProbeWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ProbeOptionalInput\n}",
+  "artifact": {
+    "formatVersion": 2,
+    "fingerprint": {
+      "formatVersion": 1,
+      "gqlizeVersion": "6.0.0",
+      "graphqlVersion": "17.0.2",
+      "adapters": "3faeb4b67b623d6ba88822ff0a1d667caa8907fc6eece35db912fa9e05a703ff",
+      "models": "16724d99599cf5e01299cbb217d07180db7d2f1ad89378069ddda91567e27501",
+      "permissionProfile": null,
+      "idProfile": null,
+      "cursorProfile": null,
+      "optionsShape": "503c51bc7fc8de1971090cc1ea8dd3ea67a41a1b4dbf661d106c8ae5a1f1b796"
+    },
+    "query": "RootQuery",
+    "mutation": "Mutation",
+    "types": [
+      {
+        "kind": "object",
+        "name": "RootQuery",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Node",
+            "description": "Fetches an object given its ID",
+            "args": [
+              {
+                "name": "id",
+                "type": "ID!",
+                "description": "The ID of an object"
+              }
+            ],
+            "binding": {
+              "kind": "nodeField"
+            }
+          },
+          {
+            "name": "models",
+            "type": "QueryModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "QueryModels",
+        "fields": [
+          {
+            "name": "Probe",
+            "type": "ProbeList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[ProbeOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryProbeWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Probe",
+              "targetDefName": "Probe",
+              "data": {
+                "source": "findAll",
+                "defName": "Probe"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ProbeList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[ProbeEdge!]!",
+            "description": "List of edges for Probe"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "PageInfo",
+        "fields": [
+          {
+            "name": "hasNextPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "hasPreviousPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "startCursor",
+            "type": "String"
+          },
+          {
+            "name": "endCursor",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ProbeEdge",
+        "description": "Probe edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Probe"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Probe",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Probe",
+              "fieldName": "id",
+              "typeName": "Probe",
+              "nullable": false
+            }
+          },
+          {
+            "name": "label",
+            "type": "String!"
+          },
+          {
+            "name": "n",
+            "type": "Int!"
+          },
+          {
+            "name": "flag",
+            "type": "Boolean!"
+          },
+          {
+            "name": "note",
+            "type": "String"
+          }
+        ],
+        "model": {
+          "defName": "Probe"
+        }
+      },
+      {
+        "kind": "enum",
+        "name": "ProbeOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "labelASC",
+            "value": [
+              "label",
+              "ASC"
+            ]
+          },
+          {
+            "name": "labelDESC",
+            "value": [
+              "label",
+              "DESC"
+            ]
+          },
+          {
+            "name": "nASC",
+            "value": [
+              "n",
+              "ASC"
+            ]
+          },
+          {
+            "name": "nDESC",
+            "value": [
+              "n",
+              "DESC"
+            ]
+          },
+          {
+            "name": "flagASC",
+            "value": [
+              "flag",
+              "ASC"
+            ]
+          },
+          {
+            "name": "flagDESC",
+            "value": [
+              "flag",
+              "DESC"
+            ]
+          },
+          {
+            "name": "noteASC",
+            "value": [
+              "note",
+              "ASC"
+            ]
+          },
+          {
+            "name": "noteDESC",
+            "value": [
+              "note",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProbeWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryProbeWhereid"
+          },
+          {
+            "name": "label",
+            "type": "GQLTQueryProbeWherelabel"
+          },
+          {
+            "name": "n",
+            "type": "GQLTQueryProbeWheren"
+          },
+          {
+            "name": "flag",
+            "type": "GQLTQueryProbeWhereflag"
+          },
+          {
+            "name": "note",
+            "type": "GQLTQueryProbeWherenote"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryProbeWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryProbeWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProbeWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProbeWherelabel",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProbeWheren",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "Int"
+          },
+          {
+            "name": "ne",
+            "type": "Int"
+          },
+          {
+            "name": "gt",
+            "type": "Int"
+          },
+          {
+            "name": "gte",
+            "type": "Int"
+          },
+          {
+            "name": "lte",
+            "type": "Int"
+          },
+          {
+            "name": "lt",
+            "type": "Int"
+          },
+          {
+            "name": "not",
+            "type": "Int"
+          },
+          {
+            "name": "is",
+            "type": "Int"
+          },
+          {
+            "name": "like",
+            "type": "Int"
+          },
+          {
+            "name": "notLike",
+            "type": "Int"
+          },
+          {
+            "name": "iLike",
+            "type": "Int"
+          },
+          {
+            "name": "notILike",
+            "type": "Int"
+          },
+          {
+            "name": "startsWith",
+            "type": "Int"
+          },
+          {
+            "name": "endsWith",
+            "type": "Int"
+          },
+          {
+            "name": "substring",
+            "type": "Int"
+          },
+          {
+            "name": "in",
+            "type": "[Int]"
+          },
+          {
+            "name": "notIn",
+            "type": "[Int]"
+          },
+          {
+            "name": "contains",
+            "type": "[Int]"
+          },
+          {
+            "name": "contained",
+            "type": "[Int]"
+          },
+          {
+            "name": "between",
+            "type": "[Int]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[Int]"
+          },
+          {
+            "name": "overlap",
+            "type": "[Int]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[Int]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[Int]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[Int]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[Int]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[Int]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProbeWhereflag",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "Boolean"
+          },
+          {
+            "name": "ne",
+            "type": "Boolean"
+          },
+          {
+            "name": "gt",
+            "type": "Boolean"
+          },
+          {
+            "name": "gte",
+            "type": "Boolean"
+          },
+          {
+            "name": "lte",
+            "type": "Boolean"
+          },
+          {
+            "name": "lt",
+            "type": "Boolean"
+          },
+          {
+            "name": "not",
+            "type": "Boolean"
+          },
+          {
+            "name": "is",
+            "type": "Boolean"
+          },
+          {
+            "name": "like",
+            "type": "Boolean"
+          },
+          {
+            "name": "notLike",
+            "type": "Boolean"
+          },
+          {
+            "name": "iLike",
+            "type": "Boolean"
+          },
+          {
+            "name": "notILike",
+            "type": "Boolean"
+          },
+          {
+            "name": "startsWith",
+            "type": "Boolean"
+          },
+          {
+            "name": "endsWith",
+            "type": "Boolean"
+          },
+          {
+            "name": "substring",
+            "type": "Boolean"
+          },
+          {
+            "name": "in",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "notIn",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "contains",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "contained",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "between",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "overlap",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[Boolean]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProbeWherenote",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Mutation",
+        "fields": [
+          {
+            "name": "models",
+            "type": "MutationModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "MutationModels",
+        "fields": [
+          {
+            "name": "Probe",
+            "type": "[Probe]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[ProbeRequiredInput]",
+                "description": "This will create a new element for Probe"
+              },
+              {
+                "name": "update",
+                "type": "[ProbeUpdateInput]",
+                "description": "This will update a new element for Probe"
+              },
+              {
+                "name": "select",
+                "type": "[ProbeSelectInput]",
+                "description": "This will find elements for Probe and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryProbeWhere]",
+                "description": "This will delete a new element for Probe"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Probe"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProbeRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "label",
+            "type": "String!"
+          },
+          {
+            "name": "n",
+            "type": "Int!"
+          },
+          {
+            "name": "flag",
+            "type": "Boolean"
+          },
+          {
+            "name": "note",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProbeUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProbeWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ProbeOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProbeOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "label",
+            "type": "String"
+          },
+          {
+            "name": "n",
+            "type": "Int"
+          },
+          {
+            "name": "flag",
+            "type": "Boolean"
+          },
+          {
+            "name": "note",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProbeSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProbeWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ProbeOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      }
+    ],
+    "ledger": {
+      "formatVersion": 2,
+      "modelTypes": [
+        "Probe",
+        "Probe[]"
+      ],
+      "externalTypes": {},
+      "extendFields": {
+        "query": [],
+        "mutation": []
+      },
+      "scalars": {}
+    }
+  },
   "cases": [
     {
       "name": "eq",

@@ -1,0 +1,139 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "sdlTypes": "\"Find a task one way\" input TaskBy @oneOf { id: ID name: String rank: Int }",
+  "schema": {
+    "extend": {
+      "query": {
+        "find": {
+          "type": {
+            "$type": "String"
+          },
+          "args": {
+            "by": {
+              "type": {
+                "$type": "TaskBy!"
+              }
+            }
+          },
+          "resolve": {
+            "$fn": "(source, args) => JSON.stringify(args.by)"
+          }
+        }
+      }
+    }
+  },
+  "seed": [],
+  "cases": [
+    {
+      "name": "one field",
+      "query": "{ find(by: { name: \"mop\" }) }"
+    },
+    {
+      "name": "two fields",
+      "query": "{ find(by: { name: \"mop\", rank: 1 }) }"
+    },
+    {
+      "name": "no field",
+      "query": "{ find(by: {}) }"
+    },
+    {
+      "name": "null field",
+      "query": "{ find(by: { name: null }) }"
+    },
+    {
+      "name": "variable object",
+      "query": "query ($b: TaskBy!) { find(by: $b) }",
+      "variables": {
+        "b": {
+          "rank": 3
+        }
+      }
+    },
+    {
+      "name": "variable object two fields",
+      "query": "query ($b: TaskBy!) { find(by: $b) }",
+      "variables": {
+        "b": {
+          "rank": 3,
+          "name": "x"
+        }
+      }
+    },
+    {
+      "name": "variable object null field",
+      "query": "query ($b: TaskBy!) { find(by: $b) }",
+      "variables": {
+        "b": {
+          "name": null
+        }
+      }
+    },
+    {
+      "name": "variable field",
+      "query": "query ($n: String!) { find(by: { name: $n }) }",
+      "variables": {
+        "n": "mop"
+      }
+    },
+    {
+      "name": "nullable variable field",
+      "query": "query ($n: String) { find(by: { name: $n }) }",
+      "variables": {
+        "n": "mop"
+      }
+    },
+    {
+      "name": "introspection",
+      "query": "{ __type(name: \"TaskBy\") { kind isOneOf inputFields { name type { name } } } }"
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "ormize": {
+    "writableForeignKeys": true
+  },
+  "permissions": {
+    "role": "author",
+    "rules": {
+      "author": {
+        "scope": {
+          "Book": {
+            "read": {
+              "own": "authorId"
+            },
+            "write": {
+              "own": "authorId"
+            }
+          },
+          "Author": "none",
+          "Profile": "deny"
+        }
+      }
+    },
+    "options": {
+      "defaultDeny": false
+    }
+  },
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "create with the forced key, raw",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Raw own\", year: 2020, authorId: 1 }]) { title authorId } } }"
+    },
+    {
+      "name": "create with the forced key as a global id",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Global own\", year: 2020, authorId: \"QXV0aG9yOjE=\" }]) { title authorId } } }"
+    },
+    {
+      "name": "create with another key, raw",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Raw other\", year: 2020, authorId: 2 }]) { title authorId } } }"
+    },
+    {
+      "name": "create with another key as a global id",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Global other\", year: 2020, authorId: \"QXV0aG9yOjI=\" }]) { title authorId } } }"
+    },
+    {
+      "name": "create with the key as a string",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"String own\", year: 2020, authorId: \"1\" }]) { title authorId } } }"
+    },
+    {
+      "name": "create without the key",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Implied\", year: 2021 }]) { title authorId } } }"
+    },
+    {
+      "name": "update own, forced key raw",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { year: 2009, authorId: 1 } }]) { title year authorId } } }"
+    },
+    {
+      "name": "update own, forced key as a global id",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { year: 2010, authorId: \"QXV0aG9yOjE=\" } }]) { title year authorId } } }"
+    },
+    {
+      "name": "update own, another key",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { authorId: 2 } }]) { title year authorId } } }"
+    },
+    {
+      "name": "update own, no key",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { year: 2011 } }]) { title year authorId } } }"
+    },
+    {
+      "name": "after writes",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { edges { node { title year authorId } } } } }"
+    }
+  ]
+}

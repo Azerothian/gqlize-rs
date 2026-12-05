@@ -35,30 +35,23 @@ Proven by differential tests against gqlize `1da6332`
 | 9 | `options.root` / `options.subscriptions` and the CLI: a `Subscription` root (`extend_subscription`, `SubscriptionField` source streams, `Executor::subscribe` as graphql-js `subscribe`, `SingleFieldSubscriptionsRule`), served over a websocket (served by parton-rs) by `GqlizeSlice` with the `graphql-transport-ws` protocol (`Origin` checked, `ws_origins`); extra types (`types`, `json_object_type`), a schema `description`, custom directive definitions (printed, introspected, validated), replaced query / mutation roots (`root_query` / `root_mutation`), all carried by artifacts; `lexicographicSortSchema` (`Schema::sorted`); gzip artifacts; the `gqlize` command line (`parton_gqlize::cli`: `build`, `print`, `check`, `rls:sql` with gqlize's flags, messages and exit codes; an app runs it from a binary of its own, as `examples/library-graphql/src/bin/gqlize.rs` does) | done: `tests/subscriptions.rs`, `tests/ws.rs`, `tests/cli.rs` |
 | 6 | Serving (now in [parton-rs](https://github.com/Azerothian/parton-rs)'s `parton-gqlize`): `GqlizeSlice` on the SeaORM and axum slices (entities registered on `DB_SCHEMA`, executor built on `DB_READY`, `POST` / `GET` GraphQL over HTTP, GraphiQL, request context from the request parts, `onScopeMiss`), example `examples/library-graphql` | done: `examples/library-graphql/tests/api.rs` (over a socket) |
 | 7 | Backends: every fixture runs on Postgres and MySQL too (`pg_responses` / `mysql_responses`, against per-dialect goldens the real gqlize produced on that database: `golden/postgres`, `golden/mysql`; `GQLIZE_PG_URL` / `GQLIZE_MYSQL_URL`, skipped without), with dialect fixes in the filter compiler (typed comparison values, `IS` literals, `ARRAY[...]` / range literals, backend placeholders, the database's own error messages); Postgres RLS enforced at runtime (each request in a transaction with its settings and role: `RlsConfig`, `GqlizeSlice::rls`) | done: `tests/rls_pg.rs`; MySQL deviations of gqlize itself documented per case (`dialects.mysql`) |
+| 10 | Closing the gaps: graphql-js OneOf input objects (`@oneOf`, `one_of`), `experimentalFragmentArguments` (`fragment_args`), `hideSuggestions`, and 17's incremental delivery (`@defer` / `@stream` through `Executor::execute_incrementally`, with `DirectiveDef::defer()` / `stream()` in `options.directives`; graphql-js's payload batching replayed: `defer_stream`); gqlize's own artifact format (fingerprint, bindings, ledger; artifacts move both ways) and its CLI config file (`-c`, profiles); Sequelize-shaped eager JOINs (gqlize's child order), batched relationship reads (a per-request DataLoader) and join-row counts; scope values compared before id decoding (`scope_forged`); Sequelize's DECIMAL / BIGINT / REAL values per dialect (`type_values`); the read cache inside RLS read transactions; CSV uploads over HTTP as bytes up to the CSV limit (non-UTF-8 as base64) | done |
 
 ## Known gaps (tracked)
 
-- **Nested JOIN order** (by design): gqlize returns eager-loaded hasMany
-  children in SQLite's plan order; gqlize-rs orders by primary key. Cases
-  marked `"compare": "unordered"` with a `deviation` note.
-- **graphql-js parts not ported** (unreachable from gqlize schemas): OneOf
-  input objects, fragment arguments, `@defer` / `@stream`
-  execution, `hideSuggestions`.
-- **Scope values in forged creates**: gqlize compares a scope's forced
-  `set` value with the client's before decoding its global ids; parton
-  compares after decoding (a writable foreign key sent as a global id of the
-  forced row is accepted rather than refused).
-- **Schema artifacts** are parton's own format (gqlize's IR shape, but the
-  bindings name parton's resolvers), so an artifact does not move between
-  gqlize and gqlize-rs. The CLI has no config file (`-c` is accepted and
-  ignored): models are compiled in, so the app passes them to `cli::main`.
-- **Read cache**: reads inside a transaction (a write's own reads, every
-  Postgres RLS request) are never cached.
-- **CSV uploads over HTTP** arrive as text: a `GQLTUpload` variable holds the
-  file's contents (UTF-8), not a stream; a file is read whole (16 MiB cap on
-  the request).
-- **DECIMAL / BIGINT on SQLite**: gqlize's Sequelize returns JS numbers
-  (`"10.5"`); SeaORM decimals keep scale (`"10.50"`).
+- **MySQL JOIN order**: gqlize's eager-loaded children come in the order
+  MySQL's plan returns the JOIN rows, which InnoDB's statistics change from
+  run to run (a hash join or an index lookup), so gqlize itself is not
+  deterministic there. gqlize-rs sends the same SQL; those cases compare
+  unordered on MySQL (`"compareOn": {"mysql": "unordered"}`).
+- **Incremental delivery timing**: graphql-js delivers deferred and streamed
+  work as its promises settle. gqlize-rs runs each unit when it is found and
+  replays graphql-js's work queue over them: work that waited on nothing
+  goes out together, work that waited on a query goes out one unit per
+  payload (with the units started alongside it that share its batched
+  loads). The `defer_stream` goldens match; graphql-js's own order for
+  database-bound work that is truly concurrent can differ from run to run.
+  `defer_stream` runs on SQLite only.
 
 Each phase adds fixtures for its behaviour, regenerates goldens from gqlize,
 and is done when every golden matches.

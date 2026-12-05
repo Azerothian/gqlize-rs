@@ -33,11 +33,14 @@ import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import Sequelize from "sequelize";
 import {
-  graphql, printSchema, GraphQLList, GraphQLNonNull,
+  graphql, printSchema, buildSchema, parse, validate,
+  experimentalExecuteIncrementally, specifiedDirectives,
+  GraphQLDeferDirective, GraphQLStreamDirective, GraphQLList, GraphQLNonNull,
   GraphQLString, GraphQLInt, GraphQLFloat, GraphQLBoolean, GraphQLID,
 } from "graphql";
 import { Ormize } from "@azerothian/ormize";
 import { createSchema } from "@azerothian/gqlize";
+import { snapshotSchema } from "@azerothian/gqlize/snapshot";
 import * as gqlizeModule from "@azerothian/gqlize";
 import { createRoleBasedPermissions } from "@azerothian/utilize";
 import SequelizeAdapter from "@azerothian/ormize-adapter-sequelize";
@@ -106,6 +109,13 @@ async function main() {
   const path = process.argv[2];
   const fixture = JSON.parse(readFileSync(path, "utf8"));
 
+  // `sdlTypes`: named types (a OneOf input, say) `$type` may name
+  if (fixture.sdlTypes) {
+    const extra = buildSchema(fixture.sdlTypes, { assumeValidSDL: true });
+    for (const [name, type] of Object.entries(extra.getTypeMap())) {
+      if (!name.startsWith("__") && !(name in SCALARS)) SCALARS[name] = type;
+    }
+  }
   const permission = fixture.permissions
     ? createRoleBasedPermissions(fixture.permissions.role, fixture.permissions.rules, fixture.permissions.options || {})
     : undefined;
@@ -154,17 +164,57 @@ async function main() {
     }
   }
 
-  const schema = await createSchema(orm, { ...revive(fixture.schema || {}), ...(permission ? { permission } : {}) });
+  const schemaOptions: Json = { ...revive(fixture.schema || {}), ...(permission ? { permission } : {}) };
+  // `incrementalDirectives`: @defer and @stream in the schema (graphql-js
+  // leaves them out of `specifiedDirectives`)
+  if (fixture.incrementalDirectives) {
+    schemaOptions.root = {
+      ...(schemaOptions.root || {}),
+      directives: [...specifiedDirectives, GraphQLDeferDirective, GraphQLStreamDirective],
+    };
+  }
+  const schema = await createSchema(orm, schemaOptions);
   const cases = [];
   for (const c of fixture.cases || []) {
     if (process.env.HARNESS_SQL) process.stderr.write(`-- case: ${c.name}\n`);
-    const response = await graphql({
+    if (c.incremental) {
+      // experimentalExecuteIncrementally: the initial result, then each
+      // subsequent payload as the async iterator yields it
+      const document = parse(c.query);
+      const errors = validate(schema, document);
+      if (errors.length) {
+        cases.push({ name: c.name, response: JSON.parse(JSON.stringify({ errors })) });
+        continue;
+      }
+      const result: Json = await experimentalExecuteIncrementally({
+        schema, document, variableValues: c.variables, operationName: c.operationName,
+        contextValue: { instance: orm, ...(c.context || {}) },
+      });
+      if (!("initialResult" in result)) {
+        cases.push({ name: c.name, response: JSON.parse(JSON.stringify(result)) });
+        continue;
+      }
+      const subsequent = [];
+      for await (const payload of result.subsequentResults) subsequent.push(payload);
+      cases.push({ name: c.name, response: JSON.parse(JSON.stringify({ initial: result.initialResult, subsequent })) });
+      continue;
+    }
+    let response: Json;
+    try {
+      response = await graphql({
       schema,
       source: c.query,
       variableValues: c.variables,
       operationName: c.operationName,
       contextValue: { instance: orm, ...(c.context || {}) },
-    });
+      ...(c.hideSuggestions ? { hideSuggestions: true } : {}),
+      ...(c.fragmentArguments ? { experimentalFragmentArguments: true } : {}),
+    } as Json);
+    } catch (e) {
+      // graphql-js throws (rather than answering) on a misconfigured
+      // execution, e.g. @defer in a schema run without incremental delivery
+      response = { thrown: String((e as Error)?.message || e) };
+    }
     cases.push({ name: c.name, response: JSON.parse(JSON.stringify(response)) });
   }
 
@@ -172,7 +222,17 @@ async function main() {
   try {
     commit = execSync("git -C /src rev-parse HEAD").toString().trim();
   } catch { /* not a git checkout */ }
-  process.stdout.write(JSON.stringify({ gqlize: commit, sdl: printSchema(schema), cases }, null, 2) + "\n");
+  // gqlize's own schema artifact (`snapshotSchema`, as `gqlize build` writes
+  // it), SQLite runs only: the artifact does not depend on the database
+  let artifact: Json = undefined;
+  if (!process.env.HARNESS_DIALECT) {
+    try {
+      artifact = JSON.parse(JSON.stringify(snapshotSchema(schema, { scalars: SCALARS })));
+    } catch (e) {
+      artifact = { error: String((e as Error)?.message || e) };
+    }
+  }
+  process.stdout.write(JSON.stringify({ gqlize: commit, sdl: printSchema(schema), artifact, cases }, null, 2) + "\n");
   await orm.close?.();
   await dropDb?.();
 }

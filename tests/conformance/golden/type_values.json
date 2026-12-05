@@ -1,0 +1,1868 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Item(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [ItemOrderBy]\n    where: GQLTQueryItemWhere\n  ): ItemList\n}\n\ntype ItemList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Item\"\"\"\n  edges: [ItemEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Item edge\"\"\"\ntype ItemEdge {\n  node: Item\n  cursor: String!\n}\n\ntype Item implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  label: String!\n  price: String\n  views: String\n  weight: Float\n  ratio: Float\n  launched: String\n  meta: GQLTJson\n  uuid: String\n}\n\n\"\"\"The `JSON` scalar type represents raw JSON as values.\"\"\"\nscalar GQLTJson\n\nenum ItemOrderBy {\n  idASC\n  idDESC\n  labelASC\n  labelDESC\n  priceASC\n  priceDESC\n  viewsASC\n  viewsDESC\n  weightASC\n  weightDESC\n  ratioASC\n  ratioDESC\n  launchedASC\n  launchedDESC\n  metaASC\n  metaDESC\n  uuidASC\n  uuidDESC\n}\n\ninput GQLTQueryItemWhere {\n  id: GQLTQueryItemWhereid\n  label: GQLTQueryItemWherelabel\n  price: GQLTQueryItemWhereprice\n  views: GQLTQueryItemWhereviews\n  weight: GQLTQueryItemWhereweight\n  ratio: GQLTQueryItemWhereratio\n  launched: GQLTQueryItemWherelaunched\n  meta: GQLTQueryItemWheremeta\n  uuid: GQLTQueryItemWhereuuid\n  or: [GQLTQueryItemWhere]\n  and: [GQLTQueryItemWhere]\n}\n\ninput GQLTQueryItemWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryItemWherelabel {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWhereprice {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWhereviews {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWhereweight {\n  eq: Float\n  ne: Float\n  gt: Float\n  gte: Float\n  lte: Float\n  lt: Float\n  not: Float\n  is: Float\n  like: Float\n  notLike: Float\n  iLike: Float\n  notILike: Float\n  startsWith: Float\n  endsWith: Float\n  substring: Float\n  in: [Float]\n  notIn: [Float]\n  contains: [Float]\n  contained: [Float]\n  between: [Float]\n  notBetween: [Float]\n  overlap: [Float]\n  adjacent: [Float]\n  strictLeft: [Float]\n  strictRight: [Float]\n  noExtendRight: [Float]\n  noExtendLeft: [Float]\n}\n\ninput GQLTQueryItemWhereratio {\n  eq: Float\n  ne: Float\n  gt: Float\n  gte: Float\n  lte: Float\n  lt: Float\n  not: Float\n  is: Float\n  like: Float\n  notLike: Float\n  iLike: Float\n  notILike: Float\n  startsWith: Float\n  endsWith: Float\n  substring: Float\n  in: [Float]\n  notIn: [Float]\n  contains: [Float]\n  contained: [Float]\n  between: [Float]\n  notBetween: [Float]\n  overlap: [Float]\n  adjacent: [Float]\n  strictLeft: [Float]\n  strictRight: [Float]\n  noExtendRight: [Float]\n  noExtendLeft: [Float]\n}\n\ninput GQLTQueryItemWherelaunched {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryItemWheremeta {\n  eq: GQLTJson\n  ne: GQLTJson\n  gt: GQLTJson\n  gte: GQLTJson\n  lte: GQLTJson\n  lt: GQLTJson\n  not: GQLTJson\n  is: GQLTJson\n  like: GQLTJson\n  notLike: GQLTJson\n  iLike: GQLTJson\n  notILike: GQLTJson\n  startsWith: GQLTJson\n  endsWith: GQLTJson\n  substring: GQLTJson\n  in: [GQLTJson]\n  notIn: [GQLTJson]\n  contains: [GQLTJson]\n  contained: [GQLTJson]\n  between: [GQLTJson]\n  notBetween: [GQLTJson]\n  overlap: [GQLTJson]\n  adjacent: [GQLTJson]\n  strictLeft: [GQLTJson]\n  strictRight: [GQLTJson]\n  noExtendRight: [GQLTJson]\n  noExtendLeft: [GQLTJson]\n}\n\ninput GQLTQueryItemWhereuuid {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Item(\n    \"\"\"This will create a new element for Item\"\"\"\n    create: [ItemRequiredInput]\n\n    \"\"\"This will update a new element for Item\"\"\"\n    update: [ItemUpdateInput]\n\n    \"\"\"\n    This will find elements for Item and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [ItemSelectInput]\n\n    \"\"\"This will delete a new element for Item\"\"\"\n    delete: [GQLTQueryItemWhere]\n  ): [Item]\n}\n\n\"\"\"\"\"\"\ninput ItemRequiredInput {\n  label: String!\n  price: String\n  views: String\n  weight: Float\n  ratio: Float\n  launched: String\n  meta: GQLTJson\n  uuid: String\n}\n\n\"\"\"\"\"\"\ninput ItemUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryItemWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: ItemOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ItemOptionalInput {\n  label: String\n  price: String\n  views: String\n  weight: Float\n  ratio: Float\n  launched: String\n  meta: GQLTJson\n  uuid: String\n}\n\n\"\"\"\"\"\"\ninput ItemSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryItemWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ItemOptionalInput\n}",
+  "artifact": {
+    "formatVersion": 2,
+    "fingerprint": {
+      "formatVersion": 1,
+      "gqlizeVersion": "6.0.0",
+      "graphqlVersion": "17.0.2",
+      "adapters": "affb22d588fb82c350a1adc7f74bbe19f4ced64c3277b284bcd54ad50fc43cf8",
+      "models": "3e7cc6736cd816501f01dbc2f338685ba5fe0c258445b8dfd09408cf0cf7b4fa",
+      "permissionProfile": null,
+      "idProfile": null,
+      "cursorProfile": null,
+      "optionsShape": "503c51bc7fc8de1971090cc1ea8dd3ea67a41a1b4dbf661d106c8ae5a1f1b796"
+    },
+    "query": "RootQuery",
+    "mutation": "Mutation",
+    "types": [
+      {
+        "kind": "object",
+        "name": "RootQuery",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Node",
+            "description": "Fetches an object given its ID",
+            "args": [
+              {
+                "name": "id",
+                "type": "ID!",
+                "description": "The ID of an object"
+              }
+            ],
+            "binding": {
+              "kind": "nodeField"
+            }
+          },
+          {
+            "name": "models",
+            "type": "QueryModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "QueryModels",
+        "fields": [
+          {
+            "name": "Item",
+            "type": "ItemList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[ItemOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryItemWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Item",
+              "targetDefName": "Item",
+              "data": {
+                "source": "findAll",
+                "defName": "Item"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ItemList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[ItemEdge!]!",
+            "description": "List of edges for Item"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "PageInfo",
+        "fields": [
+          {
+            "name": "hasNextPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "hasPreviousPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "startCursor",
+            "type": "String"
+          },
+          {
+            "name": "endCursor",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ItemEdge",
+        "description": "Item edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Item"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Item",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Item",
+              "fieldName": "id",
+              "typeName": "Item",
+              "nullable": false
+            }
+          },
+          {
+            "name": "label",
+            "type": "String!"
+          },
+          {
+            "name": "price",
+            "type": "String"
+          },
+          {
+            "name": "views",
+            "type": "String"
+          },
+          {
+            "name": "weight",
+            "type": "Float"
+          },
+          {
+            "name": "ratio",
+            "type": "Float"
+          },
+          {
+            "name": "launched",
+            "type": "String"
+          },
+          {
+            "name": "meta",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "uuid",
+            "type": "String"
+          }
+        ],
+        "model": {
+          "defName": "Item"
+        }
+      },
+      {
+        "kind": "scalar",
+        "name": "GQLTJson",
+        "description": "The `JSON` scalar type represents raw JSON as values.",
+        "registryKey": "GQLTJson"
+      },
+      {
+        "kind": "enum",
+        "name": "ItemOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "labelASC",
+            "value": [
+              "label",
+              "ASC"
+            ]
+          },
+          {
+            "name": "labelDESC",
+            "value": [
+              "label",
+              "DESC"
+            ]
+          },
+          {
+            "name": "priceASC",
+            "value": [
+              "price",
+              "ASC"
+            ]
+          },
+          {
+            "name": "priceDESC",
+            "value": [
+              "price",
+              "DESC"
+            ]
+          },
+          {
+            "name": "viewsASC",
+            "value": [
+              "views",
+              "ASC"
+            ]
+          },
+          {
+            "name": "viewsDESC",
+            "value": [
+              "views",
+              "DESC"
+            ]
+          },
+          {
+            "name": "weightASC",
+            "value": [
+              "weight",
+              "ASC"
+            ]
+          },
+          {
+            "name": "weightDESC",
+            "value": [
+              "weight",
+              "DESC"
+            ]
+          },
+          {
+            "name": "ratioASC",
+            "value": [
+              "ratio",
+              "ASC"
+            ]
+          },
+          {
+            "name": "ratioDESC",
+            "value": [
+              "ratio",
+              "DESC"
+            ]
+          },
+          {
+            "name": "launchedASC",
+            "value": [
+              "launched",
+              "ASC"
+            ]
+          },
+          {
+            "name": "launchedDESC",
+            "value": [
+              "launched",
+              "DESC"
+            ]
+          },
+          {
+            "name": "metaASC",
+            "value": [
+              "meta",
+              "ASC"
+            ]
+          },
+          {
+            "name": "metaDESC",
+            "value": [
+              "meta",
+              "DESC"
+            ]
+          },
+          {
+            "name": "uuidASC",
+            "value": [
+              "uuid",
+              "ASC"
+            ]
+          },
+          {
+            "name": "uuidDESC",
+            "value": [
+              "uuid",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryItemWhereid"
+          },
+          {
+            "name": "label",
+            "type": "GQLTQueryItemWherelabel"
+          },
+          {
+            "name": "price",
+            "type": "GQLTQueryItemWhereprice"
+          },
+          {
+            "name": "views",
+            "type": "GQLTQueryItemWhereviews"
+          },
+          {
+            "name": "weight",
+            "type": "GQLTQueryItemWhereweight"
+          },
+          {
+            "name": "ratio",
+            "type": "GQLTQueryItemWhereratio"
+          },
+          {
+            "name": "launched",
+            "type": "GQLTQueryItemWherelaunched"
+          },
+          {
+            "name": "meta",
+            "type": "GQLTQueryItemWheremeta"
+          },
+          {
+            "name": "uuid",
+            "type": "GQLTQueryItemWhereuuid"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryItemWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryItemWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWherelabel",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhereprice",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhereviews",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhereweight",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "Float"
+          },
+          {
+            "name": "ne",
+            "type": "Float"
+          },
+          {
+            "name": "gt",
+            "type": "Float"
+          },
+          {
+            "name": "gte",
+            "type": "Float"
+          },
+          {
+            "name": "lte",
+            "type": "Float"
+          },
+          {
+            "name": "lt",
+            "type": "Float"
+          },
+          {
+            "name": "not",
+            "type": "Float"
+          },
+          {
+            "name": "is",
+            "type": "Float"
+          },
+          {
+            "name": "like",
+            "type": "Float"
+          },
+          {
+            "name": "notLike",
+            "type": "Float"
+          },
+          {
+            "name": "iLike",
+            "type": "Float"
+          },
+          {
+            "name": "notILike",
+            "type": "Float"
+          },
+          {
+            "name": "startsWith",
+            "type": "Float"
+          },
+          {
+            "name": "endsWith",
+            "type": "Float"
+          },
+          {
+            "name": "substring",
+            "type": "Float"
+          },
+          {
+            "name": "in",
+            "type": "[Float]"
+          },
+          {
+            "name": "notIn",
+            "type": "[Float]"
+          },
+          {
+            "name": "contains",
+            "type": "[Float]"
+          },
+          {
+            "name": "contained",
+            "type": "[Float]"
+          },
+          {
+            "name": "between",
+            "type": "[Float]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[Float]"
+          },
+          {
+            "name": "overlap",
+            "type": "[Float]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[Float]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[Float]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[Float]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[Float]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[Float]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhereratio",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "Float"
+          },
+          {
+            "name": "ne",
+            "type": "Float"
+          },
+          {
+            "name": "gt",
+            "type": "Float"
+          },
+          {
+            "name": "gte",
+            "type": "Float"
+          },
+          {
+            "name": "lte",
+            "type": "Float"
+          },
+          {
+            "name": "lt",
+            "type": "Float"
+          },
+          {
+            "name": "not",
+            "type": "Float"
+          },
+          {
+            "name": "is",
+            "type": "Float"
+          },
+          {
+            "name": "like",
+            "type": "Float"
+          },
+          {
+            "name": "notLike",
+            "type": "Float"
+          },
+          {
+            "name": "iLike",
+            "type": "Float"
+          },
+          {
+            "name": "notILike",
+            "type": "Float"
+          },
+          {
+            "name": "startsWith",
+            "type": "Float"
+          },
+          {
+            "name": "endsWith",
+            "type": "Float"
+          },
+          {
+            "name": "substring",
+            "type": "Float"
+          },
+          {
+            "name": "in",
+            "type": "[Float]"
+          },
+          {
+            "name": "notIn",
+            "type": "[Float]"
+          },
+          {
+            "name": "contains",
+            "type": "[Float]"
+          },
+          {
+            "name": "contained",
+            "type": "[Float]"
+          },
+          {
+            "name": "between",
+            "type": "[Float]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[Float]"
+          },
+          {
+            "name": "overlap",
+            "type": "[Float]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[Float]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[Float]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[Float]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[Float]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[Float]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWherelaunched",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWheremeta",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "ne",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "gt",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "gte",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "lte",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "lt",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "not",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "is",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "like",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "notLike",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "iLike",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "notILike",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "startsWith",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "endsWith",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "substring",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "in",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "notIn",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "contains",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "contained",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "between",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "overlap",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[GQLTJson]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[GQLTJson]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryItemWhereuuid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Mutation",
+        "fields": [
+          {
+            "name": "models",
+            "type": "MutationModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "MutationModels",
+        "fields": [
+          {
+            "name": "Item",
+            "type": "[Item]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[ItemRequiredInput]",
+                "description": "This will create a new element for Item"
+              },
+              {
+                "name": "update",
+                "type": "[ItemUpdateInput]",
+                "description": "This will update a new element for Item"
+              },
+              {
+                "name": "select",
+                "type": "[ItemSelectInput]",
+                "description": "This will find elements for Item and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryItemWhere]",
+                "description": "This will delete a new element for Item"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Item"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ItemRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "label",
+            "type": "String!"
+          },
+          {
+            "name": "price",
+            "type": "String"
+          },
+          {
+            "name": "views",
+            "type": "String"
+          },
+          {
+            "name": "weight",
+            "type": "Float"
+          },
+          {
+            "name": "ratio",
+            "type": "Float"
+          },
+          {
+            "name": "launched",
+            "type": "String"
+          },
+          {
+            "name": "meta",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "uuid",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ItemUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryItemWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ItemOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ItemOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "label",
+            "type": "String"
+          },
+          {
+            "name": "price",
+            "type": "String"
+          },
+          {
+            "name": "views",
+            "type": "String"
+          },
+          {
+            "name": "weight",
+            "type": "Float"
+          },
+          {
+            "name": "ratio",
+            "type": "Float"
+          },
+          {
+            "name": "launched",
+            "type": "String"
+          },
+          {
+            "name": "meta",
+            "type": "GQLTJson"
+          },
+          {
+            "name": "uuid",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ItemSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryItemWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ItemOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      }
+    ],
+    "ledger": {
+      "formatVersion": 2,
+      "modelTypes": [
+        "Item",
+        "Item[]"
+      ],
+      "externalTypes": {},
+      "extendFields": {
+        "query": [],
+        "mutation": []
+      },
+      "scalars": {
+        "GQLTJson": "GQLTJson"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "all values",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.5",
+                    "views": "42",
+                    "weight": 1.5,
+                    "ratio": 0.25,
+                    "launched": "2024-02-29",
+                    "meta": {
+                      "k": [
+                        1,
+                        "two"
+                      ]
+                    },
+                    "uuid": "7f1c2b9e-3a4d-4e5f-8a6b-1c2d3e4f5a6b"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3",
+                    "views": "9007199254740992",
+                    "weight": 0.1,
+                    "ratio": 1e-7,
+                    "launched": "1999-12-31",
+                    "meta": [
+                      1,
+                      2
+                    ],
+                    "uuid": "00000000-0000-0000-0000-000000000001"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "c",
+                    "price": "0.1",
+                    "views": "0",
+                    "weight": -2,
+                    "ratio": 12345.678,
+                    "launched": null,
+                    "meta": null,
+                    "uuid": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "d",
+                    "price": null,
+                    "views": null,
+                    "weight": null,
+                    "ratio": null,
+                    "launched": null,
+                    "meta": null,
+                    "uuid": null
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "order by price",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.5"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "c",
+                    "price": "0.1"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "d",
+                    "price": null
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "filter price",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.5"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "filter views",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "views": "42"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "views": "9007199254740992"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "create",
+      "response": {
+        "data": {
+          "models": {
+            "Item": [
+              {
+                "label": "e",
+                "price": "7.25",
+                "views": "123",
+                "weight": 2.5,
+                "ratio": 3.5,
+                "launched": "2020-01-01",
+                "meta": {
+                  "x": true
+                },
+                "uuid": "11111111-2222-4333-8444-555555555555"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "update price",
+      "response": {
+        "data": {
+          "models": {
+            "Item": [
+              {
+                "label": "c",
+                "price": "99.9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "after writes",
+      "response": {
+        "data": {
+          "models": {
+            "Item": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "a",
+                    "price": "10.5",
+                    "views": "42",
+                    "launched": "2024-02-29"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "b",
+                    "price": "3",
+                    "views": "9007199254740992",
+                    "launched": "1999-12-31"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "c",
+                    "price": "99.9",
+                    "views": "0",
+                    "launched": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "d",
+                    "price": null,
+                    "views": null,
+                    "launched": null
+                  }
+                },
+                {
+                  "node": {
+                    "label": "e",
+                    "price": "7.25",
+                    "views": "123",
+                    "launched": "2020-01-01"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

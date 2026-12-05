@@ -93,10 +93,7 @@
   "cases": [
     {
       "name": "query before filters rows not total",
-      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name done } } } } }",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name done } } } } }"
     },
     {
       "name": "nested after only",

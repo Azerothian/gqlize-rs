@@ -167,6 +167,7 @@ pub fn install(schema: &mut Schema) {
                         name: v.name.clone(),
                         description: v.description.clone(),
                         deprecation: v.deprecation.clone(),
+                        value: None,
                     })
                     .collect(),
             },
@@ -187,12 +188,15 @@ pub fn install(schema: &mut Schema) {
 }
 
 /// `__schema`, `__type`, `__typename` as field definitions.
-pub fn schema_field() -> Field<Resolve> {
-    field("", &meta().meta.schema_field)
+pub fn schema_field() -> &'static Field<Resolve> {
+    static F: OnceLock<Field<Resolve>> = OnceLock::new();
+    F.get_or_init(|| field("", &meta().meta.schema_field))
 }
-pub fn type_field() -> Field<Resolve> {
-    field("", &meta().meta.type_field)
+pub fn type_field() -> &'static Field<Resolve> {
+    static F: OnceLock<Field<Resolve>> = OnceLock::new();
+    F.get_or_init(|| field("", &meta().meta.type_field))
 }
-pub fn typename_field() -> Field<Resolve> {
-    field("", &meta().meta.typename_field)
+pub fn typename_field() -> &'static Field<Resolve> {
+    static F: OnceLock<Field<Resolve>> = OnceLock::new();
+    F.get_or_init(|| field("", &meta().meta.typename_field))
 }

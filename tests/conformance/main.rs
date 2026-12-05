@@ -27,6 +27,51 @@ fn load(name: &str) -> (Value, Value) {
 }
 
 /// The schema options a fixture asks for (`permissions` → role-based gates).
+/// Compare an artifact with gqlize's, as the JSON text both write; on a
+/// difference, name the first type (or top-level key) that differs.
+fn assert_artifact(name: &str, ours: &Value, theirs: &Value) {
+    let (a, b) = (
+        serde_json::to_string(ours).unwrap(),
+        serde_json::to_string(theirs).unwrap(),
+    );
+    if a == b {
+        return;
+    }
+    for key in [
+        "formatVersion",
+        "fingerprint",
+        "description",
+        "query",
+        "mutation",
+        "ledger",
+    ] {
+        assert_eq!(
+            ours.get(key),
+            theirs.get(key),
+            "{name}: artifact `{key}` differs"
+        );
+    }
+    let (ta, tb) = (
+        ours["types"].as_array().unwrap(),
+        theirs["types"].as_array().unwrap(),
+    );
+    let names = |t: &Vec<Value>| {
+        t.iter()
+            .map(|x| x["name"].as_str().unwrap_or("").to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(ta), names(tb), "{name}: artifact type order differs");
+    for (x, y) in ta.iter().zip(tb) {
+        assert_eq!(
+            serde_json::to_string(x).unwrap(),
+            serde_json::to_string(y).unwrap(),
+            "{name}: artifact type {} differs",
+            x["name"]
+        );
+    }
+    panic!("{name}: artifact differs");
+}
+
 pub fn options(fixture: &Value) -> SchemaOptions {
     let permission = fixture.get("permissions").map(|p| {
         let role = p["role"].as_str().expect("permissions.role");
@@ -148,21 +193,22 @@ macro_rules! conformance {
                 runtime::run_fixture(&fixture, &golden, entities::$name::models()).await;
             }
 
-            /// The schema survives an artifact round trip: same SDL, same
-            /// bindings.
+            /// The schema artifact is gqlize's, byte for byte (fingerprint,
+            /// types, bindings, ledger), and gqlize's artifact loads back as
+            /// the same schema.
             #[test]
-            fn snapshot_roundtrip() {
+            fn artifact() {
                 use gqlize::snapshot;
                 let (fixture, golden) = load(stringify!($name));
                 let registry = entities::$name::models().registry().unwrap();
                 let options = options(&fixture);
                 let schema = gqlize::build(&registry, &options);
-                let snap = snapshot::snapshot_schema(&schema, None);
-                let json = serde_json::to_string(&snap).unwrap();
-                let back: snapshot::SchemaSnapshot = serde_json::from_str(&json).unwrap();
-                let materialized = snapshot::materialize_schema(&back, &options).unwrap();
+                let fp = snapshot::fingerprint(&registry, &options, &Default::default());
+                let ours = snapshot::snapshot_schema(&schema, &registry, Some(fp)).unwrap();
+                assert_artifact(stringify!($name), &ours.0, &golden["artifact"]);
+                let theirs = snapshot::SchemaSnapshot(golden["artifact"].clone());
+                let materialized = snapshot::materialize_schema(&theirs, &registry, &options).unwrap();
                 assert_sdl(stringify!($name), &materialized.sdl(), golden["sdl"].as_str().unwrap());
-                assert_eq!(snapshot::snapshot_schema(&materialized, None), snap);
             }
 
             /// The same fixture on Postgres (`GQLIZE_PG_URL`; skipped without).
@@ -195,6 +241,7 @@ conformance!(
     scope_rows,
     scope_throw,
     scope_more,
+    scope_forged,
     deprecations,
     global_filters,
     btm,
@@ -209,7 +256,9 @@ conformance!(
     csv_upload,
     find_hooks,
     method_io,
-    instance_options
+    instance_options,
+    type_values,
+    fragment_args
 );
 
 #[test]
@@ -461,4 +510,103 @@ fn writable_foreign_keys_definitions_sdl() {
         &schema.sdl(),
         golden["sdl"].as_str().unwrap(),
     );
+}
+
+/// graphql-js OneOf input objects (`@oneOf`), on an `extend` field.
+mod one_of {
+    use super::*;
+    use gqlize::ir::{InputValue, TypeDef, TypeRef};
+    use gqlize::ExtendField;
+
+    fn options() -> SchemaOptions {
+        let mut o = SchemaOptions::default();
+        o.extend_query.insert(
+            "find".into(),
+            ExtendField::new("String", |c| async move {
+                Ok(serde_json::json!(
+                    serde_json::to_string(&c.args["by"]).unwrap()
+                ))
+            })
+            .arg("by", "TaskBy!")
+            .with_type(TypeDef::Input {
+                name: "TaskBy".into(),
+                description: Some("Find a task one way".into()),
+                fields: vec![
+                    InputValue::new("id", TypeRef::named("ID")),
+                    InputValue::new("name", TypeRef::named("String")),
+                    InputValue::new("rank", TypeRef::named("Int")),
+                ],
+                one_of: true,
+            }),
+        );
+        o
+    }
+
+    #[test]
+    fn sdl() {
+        let (_, golden) = load("one_of");
+        let registry = entities::basic::models().registry().unwrap();
+        let schema = gqlize::build(&registry, &options());
+        assert_sdl("one_of", &schema.sdl(), golden["sdl"].as_str().unwrap());
+    }
+
+    #[tokio::test]
+    async fn responses() {
+        let (fixture, golden) = load("one_of");
+        runtime::run_fixture_with(&fixture, &golden, entities::basic::models(), options()).await;
+    }
+
+    /// graphql-js `validateOneOfInputObjectField`.
+    #[test]
+    fn schema_rules() {
+        let mut o = options();
+        let find = o.extend_query.get_mut("find").unwrap();
+        if let Some(TypeDef::Input { fields, .. }) = find.types.last_mut() {
+            fields[0].ty = TypeRef::named("ID").non_null();
+            fields[1].default = Some("\"x\"".into());
+        }
+        let registry = entities::basic::models().registry().unwrap();
+        let errors = gqlize::try_build(&registry, &o).unwrap_err();
+        assert!(
+            errors.contains("OneOf input field TaskBy.id must be nullable."),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("OneOf input field TaskBy.name cannot have a default value."),
+            "{errors}"
+        );
+    }
+}
+
+/// graphql-js 17 incremental delivery (`@defer`, `@stream`), with the
+/// directives added as gqlize's `options.root.directives`.
+mod defer_stream {
+    use super::*;
+    use gqlize::ir::DirectiveDef;
+
+    fn options() -> SchemaOptions {
+        SchemaOptions {
+            directives: vec![DirectiveDef::defer(), DirectiveDef::stream()],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn sdl() {
+        let (_, golden) = load("defer_stream");
+        let registry = entities::basic::models().registry().unwrap();
+        let schema = gqlize::build(&registry, &options());
+        assert_sdl(
+            "defer_stream",
+            &schema.sdl(),
+            golden["sdl"].as_str().unwrap(),
+        );
+        assert_eq!(gqlize::validate_schema(&schema), Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn responses() {
+        let (fixture, golden) = load("defer_stream");
+        runtime::run_fixture_with(&fixture, &golden, entities::basic::models(), options()).await;
+    }
 }

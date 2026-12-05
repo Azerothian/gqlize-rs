@@ -242,8 +242,34 @@ async fn run_on(
         if let Some(ctx) = case.get("context") {
             req = req.context(ctx.clone());
         }
-        let got = schema.execute(req).await.to_json();
-        let unordered = case.get("compare").and_then(|c| c.as_str()) == Some("unordered");
+        if case.get("hideSuggestions") == Some(&Value::Bool(true)) {
+            req = req.hide_suggestions(true);
+        }
+        if case.get("fragmentArguments") == Some(&Value::Bool(true)) {
+            req = req.fragment_arguments(true);
+        }
+        let got = if case.get("incremental") == Some(&Value::Bool(true)) {
+            match schema.execute_incrementally(req).await {
+                gqlize::exec::IncrementalResult::Single(r) => r.to_json(),
+                gqlize::exec::IncrementalResult::Incremental {
+                    initial,
+                    subsequent,
+                } => serde_json::json!({ "initial": initial, "subsequent": subsequent }),
+            }
+        } else {
+            schema.execute(req).await.to_json()
+        };
+        // graphql-js threw (the response gqlize's harness recorded): ours is
+        // a request error with that message
+        let got = match expected["response"].get("thrown") {
+            Some(_) => match got.pointer("/errors/0/message") {
+                Some(m) if got.get("data").is_none() => serde_json::json!({ "thrown": m }),
+                _ => got,
+            },
+            None => got,
+        };
+        let unordered = case.get("compare").and_then(|c| c.as_str()) == Some("unordered")
+            || case["compareOn"][dialect].as_str() == Some("unordered");
         let mask = case.get("compare").and_then(|c| c.as_str()) == Some("mask-dates");
         let (got, want) = if mask {
             (mask_dates(&got), mask_dates(&expected["response"]))

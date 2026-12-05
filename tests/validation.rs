@@ -56,7 +56,11 @@ fn errors_fixture_matches_graphql_js() {
         let Ok(doc) = parse(query) else {
             continue; // a syntax error: not a validation case
         };
-        let ours = errors_json(&validate(&schema, &doc, query));
+        let hide = case.get("hideSuggestions") == Some(&json!(true));
+        let ours = errors_json(&gqlize::gql::validate::with_hidden_suggestions(
+            hide,
+            || validate(&schema, &doc, query),
+        ));
         let response = &gold["response"];
         let expected = if response.get("data").is_some() || EXECUTION_ERRORS.contains(&name) {
             clean += 1;

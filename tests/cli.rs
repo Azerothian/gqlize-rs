@@ -28,11 +28,11 @@ fn config(dir: &std::path::Path, comment: Option<&str>) -> CliConfig {
     }
     let registry = Models::new().model(m).registry().unwrap();
     let default = Profile {
-        out: dir.join("schema.json"),
+        out: Some(dir.join("schema.json")),
         ..Default::default()
     };
     let mut admin = Profile::named("admin", SchemaOptions::default());
-    admin.out = dir.join("admin.json");
+    admin.out = Some(dir.join("admin.json"));
     CliConfig::new(registry).profile(default).profile(admin)
 }
 
@@ -141,10 +141,68 @@ fn usage() {
     assert_eq!(code, 2);
     assert!(err.starts_with("--profile and --all-profiles are mutually exclusive"));
     let (code, _, err) = cli(&c, &["build", "-p", "nope"]);
-    assert_eq!((code, err.trim()), (2, "gqlize: unknown profile \"nope\""));
+    assert_eq!(
+        (code, err.trim()),
+        (
+            2,
+            "gqlize: unknown profile \"nope\" (config declares admin)"
+        )
+    );
+    let (code, _, err) = cli(&c, &["build", "-c", "no/such/gqlize.config.json"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("config file not found: "), "{err}");
     assert!(
         !parse_args(&["check".into(), "--no-strict".into()])
             .unwrap()
             .strict
     );
+}
+
+/// gqlize's config, the data half: `out`, `sdl`, `pretty`, the profile ids
+/// and `profiles`, from `gqlize.config.json` (paths relative to it); a named
+/// profile's artifact defaults to the base path with its name inserted, and
+/// its permission profile to its name.
+#[test]
+fn config_file() {
+    let dir = std::env::temp_dir().join(format!("gqlize-cli-config-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("gqlize.config.json"),
+        r#"{ "out": "base.json", "pretty": true,
+             "profiles": { "v1": {}, "v2": { "out": "two.json", "permissionProfile": "perm2" } } }"#,
+    )
+    .unwrap();
+    let registry = Models::new()
+        .model(describe::<note::Entity>("Note"))
+        .registry()
+        .unwrap();
+    let c = CliConfig::new(registry).profile(Profile::default());
+    let path = dir.join("gqlize.config.json");
+    let (code, out, err) = cli(
+        &c,
+        &["build", "--all-profiles", "-c", path.to_str().unwrap()],
+    );
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    assert!(
+        out.starts_with("v1: ") && out.contains("base.v1.json") && out.contains("v2: "),
+        "{out}"
+    );
+    let read = |f: &str| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(dir.join(f)).unwrap()).unwrap()
+    };
+    assert_eq!(
+        read("base.v1.json")["fingerprint"]["permissionProfile"],
+        "v1"
+    );
+    assert_eq!(
+        read("two.json")["fingerprint"]["permissionProfile"],
+        "perm2"
+    );
+    assert!(std::fs::read_to_string(dir.join("two.json"))
+        .unwrap()
+        .contains("\n  \"fingerprint\""));
+    let (code, out, err) = cli(&c, &["check", "-p", "v2", "-c", path.to_str().unwrap()]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(out.ends_with("two.json — ok\n"), "{out}");
+    std::fs::remove_dir_all(&dir).ok();
 }

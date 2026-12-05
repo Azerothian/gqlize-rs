@@ -407,6 +407,36 @@
     {
       "name": "fragment spread",
       "query": "query { models { Task { ...F } } } fragment F on TaskList { total }"
+    },
+    {
+      "name": "unknown field (hideSuggestions)",
+      "query": "{ models { Task { total edgez } } }",
+      "hideSuggestions": true
+    },
+    {
+      "name": "unknown field suggestion (hideSuggestions)",
+      "query": "{ models { Taks { total } } }",
+      "hideSuggestions": true
+    },
+    {
+      "name": "unknown root field (hideSuggestions)",
+      "query": "{ modls { Task { total } } }",
+      "hideSuggestions": true
+    },
+    {
+      "name": "object without selection (hideSuggestions)",
+      "query": "{ models { Task } }",
+      "hideSuggestions": true
+    },
+    {
+      "name": "leaf on edge node (hideSuggestions)",
+      "query": "{ models { Task { edges { node } } } }",
+      "hideSuggestions": true
+    },
+    {
+      "name": "unknown argument (hideSuggestions)",
+      "query": "{ models { Task(frist: 1) { total } } }",
+      "hideSuggestions": true
     }
   ]
 }

@@ -144,7 +144,10 @@ pub fn check_literal(sch: &Sch<'_>, v: &ValueNode, ty: &Ty<'_>, out: &mut Vec<Li
         Ty::Named(def) => {
             match def {
                 TypeDef::Input {
-                    name, fields: defs, ..
+                    name,
+                    fields: defs,
+                    one_of,
+                    ..
                 } => {
                     let Value::Object(fields) = &v.value else {
                         out.push((
@@ -196,6 +199,15 @@ pub fn check_literal(sch: &Sch<'_>, v: &ValueNode, ty: &Ty<'_>, out: &mut Vec<Li
                             ),
                             Some(f.pos),
                         ));
+                        }
+                    }
+                    if *one_of {
+                        let known: Vec<_> = fields
+                            .iter()
+                            .filter(|f| names.contains(&f.name.value.as_str()))
+                            .collect();
+                        if known.len() != 1 || matches!(known[0].value.value, Value::Null) {
+                            out.push((format!("Within OneOf Input Object type \"{name}\", exactly one field must be specified, and the value for that field must be non-null."), Some(v.pos)));
                         }
                     }
                 }

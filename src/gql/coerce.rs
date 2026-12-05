@@ -481,11 +481,14 @@ fn coerce_value(schema: &Schema, v: Option<&Value>, ty: &TypeRef) -> Option<Valu
             )?])),
         },
         TypeRef::Named(name) => match schema.types.get(name.as_str()) {
-            Some(TypeDef::Input { fields, .. }) => {
+            Some(TypeDef::Input { fields, one_of, .. }) => {
                 let Some(Value::Object(o)) = v else {
                     return None;
                 };
                 if o.keys().any(|k| !fields.iter().any(|f| &f.name == k)) {
+                    return None;
+                }
+                if *one_of && (o.len() != 1 || o.values().any(Value::is_null)) {
                     return None;
                 }
                 let mut out = Map::new();
@@ -543,7 +546,7 @@ fn validate_value(
         TypeRef::Named(name) => {
             let v = v.expect("checked above");
             match schema.types.get(name.as_str()) {
-                Some(TypeDef::Input { fields, .. }) => {
+                Some(TypeDef::Input { fields, one_of, .. }) => {
                     let Value::Object(o) = v else {
                         out.push((
                             format!(
@@ -593,6 +596,21 @@ fn validate_value(
                                 ),
                                 path.to_vec(),
                             ));
+                        }
+                    }
+                    if *one_of {
+                        let known: Vec<&String> =
+                            o.keys().filter(|k| names.contains(&k.as_str())).collect();
+                        if known.len() != 1 {
+                            out.push((format!("Within OneOf Input Object type \"{name}\", exactly one field must be specified, and the value for that field must be non-null."), path.to_vec()));
+                        }
+                        if let Some(k) = known.first() {
+                            if o[*k].is_null() {
+                                out.push((
+                                    format!("Within OneOf Input Object type \"{name}\", exactly one field must be specified, and the value for that field must be non-null."),
+                                    with(path, Key::Field((*k).clone())),
+                                ));
+                            }
                         }
                     }
                 }
@@ -731,7 +749,7 @@ pub fn coerce_literal(
             )?])),
         },
         TypeRef::Named(name) => match schema.types.get(name.as_str()) {
-            Some(TypeDef::Input { fields, .. }) => {
+            Some(TypeDef::Input { fields, one_of, .. }) => {
                 let Ast::Object(nodes) = &node.value else {
                     return None;
                 };
@@ -763,6 +781,14 @@ pub fn coerce_literal(
                             coerce_literal(schema, &fnode.expect("present").value, &f.ty, vars)?;
                         out.insert(f.name.clone(), v);
                     }
+                }
+                if *one_of
+                    && (nodes.len() != 1
+                        || out.len() != 1
+                        || matches!(nodes[0].value.value, Ast::Null)
+                        || out.values().any(Value::is_null))
+                {
+                    return None;
                 }
                 Some(Value::Object(out))
             }
@@ -821,7 +847,7 @@ fn validate_literal(
             _ => validate_literal(schema, node, inner, vars, path),
         },
         TypeRef::Named(name) => match schema.types.get(name.as_str()) {
-            Some(TypeDef::Input { fields, .. }) => {
+            Some(TypeDef::Input { fields, one_of, .. }) => {
                 let Ast::Object(nodes) = &node.value else {
                     return Some((
                         format!(
@@ -848,7 +874,28 @@ fn validate_literal(
                             }
                         }
                         Some(n) => {
-                            if matches!(n.value.value, Ast::Variable(_))
+                            if let (Ast::Variable(var), Some(vs)) = (&n.value.value, vars) {
+                                let value = vs.get(&var.value);
+                                if *one_of {
+                                    let state = match value {
+                                        None => Some("to provide a runtime value"),
+                                        Some(Value::Null) => Some("not to be null"),
+                                        _ => None,
+                                    };
+                                    if let Some(state) = state {
+                                        return Some((
+                                            format!(
+                                                "Expected variable \"${}\" provided to field \"{}\" for OneOf Input Object type \"{name}\" {state}.",
+                                                var.value, f.name
+                                            ),
+                                            node.pos,
+                                            path.to_vec(),
+                                        ));
+                                    }
+                                } else if value.is_none() && !is_required(f) {
+                                    continue;
+                                }
+                            } else if matches!(n.value.value, Ast::Variable(_))
                                 && var_value(&n.value, vars).is_none()
                                 && !is_required(f)
                             {
@@ -886,6 +933,18 @@ fn validate_literal(
                         ));
                     }
                 }
+                if *one_of {
+                    if nodes.len() != 1 {
+                        return Some((format!("Within OneOf Input Object type \"{name}\", exactly one field must be specified, and the value for that field must be non-null."), node.pos, path.to_vec()));
+                    }
+                    if matches!(nodes[0].value.value, Ast::Null) {
+                        return Some((
+                            format!("Within OneOf Input Object type \"{name}\", exactly one field must be specified, and the value for that field must be non-null."),
+                            node.pos,
+                            with(path, Key::Field(nodes[0].name.value.clone())),
+                        ));
+                    }
+                }
                 None
             }
             _ => leaf_literal(schema, name, node, vars)
@@ -903,20 +962,22 @@ pub fn argument_values(
     defs: &[InputValue],
     args: &[Argument],
     vars: &Map<String, Value>,
-    label: &str,
+    label: &[&str],
     source: &str,
     node_pos: usize,
 ) -> Result<Map<String, Value>, GqlError> {
     let mut out = Map::new();
     for def in defs {
-        let arg_label = format!("Argument \"{label}({}:)\"", def.name);
+        // built only for an error message (this runs for every field)
+        let arg_label = || format!("Argument \"{}({}:)\"", label.concat(), def.name);
         let node = args.iter().find(|a| a.name.value == def.name);
         let Some(node) = node else {
             if is_required(def) {
                 return Err(GqlError::at(
                     source,
                     format!(
-                        "{arg_label} of required type \"{}\" was not provided.",
+                        "{} of required type \"{}\" was not provided.",
+                        arg_label(),
                         def.ty
                     ),
                     &[node_pos],
@@ -945,7 +1006,11 @@ pub fn argument_values(
                         .unwrap_or_else(|| ("Invalid argument".into(), node.value.pos, vec![]));
                 return Err(GqlError::at(
                     source,
-                    format!("{arg_label} has invalid value{}: {m}", print_path(&path)),
+                    format!(
+                        "{} has invalid value{}: {m}",
+                        arg_label(),
+                        print_path(&path)
+                    ),
                     &[pos],
                 ));
             }

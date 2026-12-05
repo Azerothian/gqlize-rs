@@ -18,7 +18,7 @@ use crate::gql::parser::{
 use crate::gql::GqlError;
 use crate::schema::Schema;
 
-pub use suggest::{did_you_mean, natural_compare, suggestion_list};
+pub use suggest::{did_you_mean, natural_compare, suggestion_list, with_hidden_suggestions};
 pub use values::print as print_value;
 
 use types::{Meta, Sch, Ty, TypeInfo};
@@ -83,6 +83,8 @@ enum Node<'a> {
     SelectionSet(&'a SelectionSet),
     Field(&'a crate::gql::parser::Field),
     Argument(&'a crate::gql::parser::Argument),
+    /// An argument of a fragment spread (`experimentalFragmentArguments`).
+    FragmentArgument(&'a crate::gql::parser::Argument),
     FragmentSpread(&'a FragmentSpread),
     InlineFragment(&'a crate::gql::parser::InlineFragment),
     Directive(&'a crate::gql::parser::Directive, DirectiveLocation),
@@ -164,12 +166,15 @@ fn children(n: Node<'_>) -> Vec<Node<'_>> {
                 out.push(Node::SelectionSet(s));
             }
         }
-        Node::Argument(a) => out.push(value_node(&a.value)),
-        Node::FragmentSpread(f) => out.extend(
-            f.directives
-                .iter()
-                .map(|d| Node::Directive(d, "FRAGMENT_SPREAD")),
-        ),
+        Node::Argument(a) | Node::FragmentArgument(a) => out.push(value_node(&a.value)),
+        Node::FragmentSpread(f) => {
+            out.extend(f.arguments.iter().map(Node::FragmentArgument));
+            out.extend(
+                f.directives
+                    .iter()
+                    .map(|d| Node::Directive(d, "FRAGMENT_SPREAD")),
+            );
+        }
         Node::InlineFragment(f) => {
             if let Some(t) = &f.type_condition {
                 out.push(Node::NamedType(t));
@@ -182,6 +187,7 @@ fn children(n: Node<'_>) -> Vec<Node<'_>> {
             out.push(Node::SelectionSet(&f.selection_set));
         }
         Node::Fragment(f) => {
+            out.extend(f.variables.iter().map(Node::VariableDefinition));
             out.push(Node::NamedType(&f.type_condition));
             out.extend(
                 f.directives
@@ -283,6 +289,10 @@ struct Usage<'a> {
     node: &'a Name,
     ty: Option<Ty<'a>>,
     has_default: bool,
+    /// The parent input type is a OneOf input object (`parentType.isOneOf`).
+    parent_one_of: Option<&'a str>,
+    /// The fragment's own variable it names (`fragmentVariableDefinition`).
+    fragment_var: Option<&'a crate::gql::parser::VariableDefinition>,
 }
 
 /// `ValidationContext`.
@@ -378,6 +388,7 @@ impl<'a> Ctx<'a> {
         struct Collect<'a> {
             usages: Vec<Usage<'a>>,
             in_fragment: bool,
+            fragment: Option<&'a FragmentDefinition>,
         }
         impl<'a> Visitor<'a> for Collect<'a> {
             fn enter(&mut self, ti: &TypeInfo<'a>, n: Node<'a>) -> bool {
@@ -388,6 +399,17 @@ impl<'a> Ctx<'a> {
                             node: v,
                             ty: ti.input_type().cloned(),
                             has_default: !self.in_fragment && ti.default_value(),
+                            fragment_var: self.fragment.and_then(|f| {
+                                f.variables.iter().find(|d| d.variable.value == v.value)
+                            }),
+                            parent_one_of: match ti.parent_input_type() {
+                                Some(Ty::Named(crate::ir::TypeDef::Input {
+                                    name,
+                                    one_of: true,
+                                    ..
+                                })) => Some(name.as_str()),
+                                _ => None,
+                            },
                         });
                         true
                     }
@@ -399,8 +421,13 @@ impl<'a> Ctx<'a> {
         let mut c = Collect {
             usages: Vec::new(),
             in_fragment: matches!(node, Node::Fragment(_)),
+            fragment: match node {
+                Node::Fragment(f) => Some(f),
+                _ => None,
+            },
         };
         let mut ti = TypeInfo::new(self.sch);
+        ti.set_fragments(self.fragments.clone());
         walk(&mut ti, &mut c, node);
         c.usages
     }

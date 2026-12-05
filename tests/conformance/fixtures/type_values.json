@@ -1,0 +1,126 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "price": {
+          "type": [
+            "DECIMAL",
+            10,
+            2
+          ],
+          "allowNull": true
+        },
+        "views": {
+          "type": "BIGINT",
+          "allowNull": true
+        },
+        "weight": {
+          "type": "FLOAT",
+          "allowNull": true
+        },
+        "ratio": {
+          "type": "DOUBLE",
+          "allowNull": true
+        },
+        "launched": {
+          "type": "DATEONLY",
+          "allowNull": true
+        },
+        "meta": {
+          "type": "JSON",
+          "allowNull": true
+        },
+        "uuid": {
+          "type": "UUID",
+          "allowNull": true
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "a",
+          "price": "10.50",
+          "views": 42,
+          "weight": 1.5,
+          "ratio": 0.25,
+          "launched": "2024-02-29",
+          "meta": {
+            "k": [
+              1,
+              "two"
+            ]
+          },
+          "uuid": "7f1c2b9e-3a4d-4e5f-8a6b-1c2d3e4f5a6b"
+        },
+        {
+          "label": "b",
+          "price": "3",
+          "views": "9007199254740993",
+          "weight": 0.1,
+          "ratio": 1e-07,
+          "launched": "1999-12-31",
+          "meta": [
+            1,
+            2
+          ],
+          "uuid": "00000000-0000-0000-0000-000000000001"
+        },
+        {
+          "label": "c",
+          "price": "0.10",
+          "views": 0,
+          "weight": -2,
+          "ratio": 12345.678,
+          "launched": null,
+          "meta": null,
+          "uuid": null
+        },
+        {
+          "label": "d"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "all values",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label price views weight ratio launched meta uuid } } } } }"
+    },
+    {
+      "name": "order by price",
+      "query": "{ models { Item(orderBy: [priceDESC, idASC]) { edges { node { label price } } } } }"
+    },
+    {
+      "name": "filter price",
+      "query": "{ models { Item(where: { price: { gte: \"3\" } }, orderBy: [idASC]) { edges { node { label price } } } } }"
+    },
+    {
+      "name": "filter views",
+      "query": "{ models { Item(where: { views: { gt: \"41\" } }, orderBy: [idASC]) { edges { node { label views } } } } }"
+    },
+    {
+      "name": "create",
+      "query": "mutation { models { Item(create: [{ label: \"e\", price: \"7.25\", views: \"123\", weight: 2.5, ratio: 3.5, launched: \"2020-01-01\", meta: { x: true }, uuid: \"11111111-2222-4333-8444-555555555555\" }]) { label price views weight ratio launched meta uuid } } }"
+    },
+    {
+      "name": "update price",
+      "query": "mutation { models { Item(update: [{ where: { label: { eq: \"c\" } }, input: { price: \"99.9\" } }]) { label price } } }"
+    },
+    {
+      "name": "after writes",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label price views launched } } } } }"
+    }
+  ]
+}

@@ -18,8 +18,10 @@ pub fn models() -> Models {
         .model(
             describe::<book::Entity>("Book")
                 .belongs_to("author", book::Relation::Author)
-                .field_deprecated("year", "Use published")
+                .column_deprecated("year", "Use published")
+                .column_deprecated("title", "Ignored, the map wins")
                 .field_deprecated("title", "Use name")
+                .field_deprecated("id", "")
                 .field_deprecated("authorId", "Use author"),
         )
         .model(describe::<profile::Entity>("Profile"))

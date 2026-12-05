@@ -4,6 +4,7 @@
 //! selection sets) and introspection, over the schema IR.
 
 pub mod coerce;
+pub mod fragment_args;
 pub mod introspection;
 pub mod lexer;
 pub mod meta;

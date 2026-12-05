@@ -131,7 +131,14 @@ fn input_values(list: &[InputValue], args: &Map<String, Value>) -> Resolved {
 }
 
 /// A field of an introspection object.
-pub fn resolve(schema: &Schema, i: &Intro, field: &str, args: &Map<String, Value>) -> Resolved {
+/// `types` is [`type_map`], computed once per schema.
+pub fn resolve(
+    schema: &Schema,
+    types: &[String],
+    i: &Intro,
+    field: &str,
+    args: &Map<String, Value>,
+) -> Resolved {
     match i {
         Intro::Schema => match field {
             "description" => match &schema.description {
@@ -139,9 +146,9 @@ pub fn resolve(schema: &Schema, i: &Intro, field: &str, args: &Map<String, Value
                 None => Resolved::Null,
             },
             "types" => Resolved::List(
-                type_map(schema)
-                    .into_iter()
-                    .map(|n| obj(Intro::Type(TypeRef::named(n))))
+                types
+                    .iter()
+                    .map(|n| obj(Intro::Type(TypeRef::named(n.clone()))))
                     .collect(),
             ),
             "queryType" => obj(Intro::Type(TypeRef::named(schema.query.clone()))),
@@ -178,7 +185,7 @@ pub fn resolve(schema: &Schema, i: &Intro, field: &str, args: &Map<String, Value
                 _ => Resolved::Null,
             }
         }
-        Intro::Type(t) => type_field(schema, t, field, args),
+        Intro::Type(t) => type_field(schema, types, t, field, args),
         Intro::Field(owner, idx) => {
             let Some(f) = fields_of(schema, owner).and_then(|fs| fs.get(*idx)) else {
                 return Resolved::Null;
@@ -212,7 +219,13 @@ pub fn resolve(schema: &Schema, i: &Intro, field: &str, args: &Map<String, Value
     }
 }
 
-fn type_field(schema: &Schema, t: &TypeRef, field: &str, args: &Map<String, Value>) -> Resolved {
+fn type_field(
+    schema: &Schema,
+    types: &[String],
+    t: &TypeRef,
+    field: &str,
+    args: &Map<String, Value>,
+) -> Resolved {
     let leaf = |s: &str| Resolved::Leaf(Value::String(s.to_string()));
     match t {
         TypeRef::List(inner) | TypeRef::NonNull(inner) => match field {
@@ -268,12 +281,12 @@ fn type_field(schema: &Schema, t: &TypeRef, field: &str, args: &Map<String, Valu
                 },
                 "possibleTypes" => match def {
                     TypeDef::Interface { .. } => Resolved::List(
-                        type_map(schema)
-                            .into_iter()
+                        types
+                            .iter()
                             .filter(|n| {
-                                matches!(schema.types.get(*n), Some(TypeDef::Object { interfaces, .. }) if interfaces.iter().any(|i| i == name))
+                                matches!(schema.types.get(n.as_str()), Some(TypeDef::Object { interfaces, .. }) if interfaces.iter().any(|i| i == name))
                             })
-                            .map(|n| obj(Intro::Type(TypeRef::named(n))))
+                            .map(|n| obj(Intro::Type(TypeRef::named(n.clone()))))
                             .collect(),
                     ),
                     _ => Resolved::Null,
@@ -297,7 +310,7 @@ fn type_field(schema: &Schema, t: &TypeRef, field: &str, args: &Map<String, Valu
                 },
                 "ofType" => Resolved::Null,
                 "isOneOf" => match def {
-                    TypeDef::Input { .. } => Resolved::Leaf(Value::Bool(false)),
+                    TypeDef::Input { one_of, .. } => Resolved::Leaf(Value::Bool(*one_of)),
                     _ => Resolved::Null,
                 },
                 _ => Resolved::Null,

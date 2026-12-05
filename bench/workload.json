@@ -1,0 +1,55 @@
+{
+  "about": "One workload for both runners (bench/bench.ts on the real gqlize, examples/bench.rs on gqlize-rs): the `basic` fixture's models, `items` x `tasksPerItem` seeded rows, then each query run sequentially for `seconds` (after `warmup` runs) and with `concurrency` requests in flight for `seconds`.",
+  "definitions": [
+    {
+      "name": "Item",
+      "define": { "label": { "type": "STRING", "allowNull": false } },
+      "options": { "timestamps": false },
+      "relationships": [
+        { "type": "hasMany", "model": "Task", "name": "tasks", "options": { "foreignKey": "itemId" } }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": { "type": "STRING", "allowNull": false },
+        "done": { "type": "BOOLEAN", "defaultValue": false }
+      },
+      "options": { "timestamps": false },
+      "relationships": [
+        { "type": "belongsTo", "model": "Item", "name": "item", "options": { "foreignKey": "itemId" } }
+      ]
+    }
+  ],
+  "items": 200,
+  "tasksPerItem": 10,
+  "warmup": 200,
+  "seconds": 5,
+  "concurrency": 16,
+  "queries": [
+    {
+      "name": "small list",
+      "query": "{ models { Item(first: 10, orderBy: [idASC]) { edges { node { id label } } } } }"
+    },
+    {
+      "name": "page of 100 + total",
+      "query": "{ models { Task(first: 100, orderBy: [idASC]) { total edges { cursor node { id name done itemId } } pageInfo { hasNextPage endCursor } } } }"
+    },
+    {
+      "name": "filter + sort",
+      "query": "{ models { Task(where: { done: { eq: true }, name: { like: \"task-1%\" } }, orderBy: [nameDESC], first: 20) { total edges { node { id name } } } } }"
+    },
+    {
+      "name": "nested 20x10 + back-ref",
+      "query": "{ models { Item(first: 20, orderBy: [idASC]) { edges { node { id label tasks(orderBy: [idASC]) { total edges { node { id name item { label } } } } } } } } }"
+    },
+    {
+      "name": "introspection",
+      "query": "query IntrospectionQuery { __schema { queryType { name } mutationType { name } subscriptionType { name } types { ...FullType } directives { name description locations args { ...InputValue } } } } fragment FullType on __Type { kind name description fields(includeDeprecated: true) { name description args { ...InputValue } type { ...TypeRef } isDeprecated deprecationReason } inputFields { ...InputValue } interfaces { ...TypeRef } enumValues(includeDeprecated: true) { name description isDeprecated deprecationReason } possibleTypes { ...TypeRef } } fragment InputValue on __InputValue { name description type { ...TypeRef } defaultValue } fragment TypeRef on __Type { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name } } } } } } } }"
+    },
+    {
+      "name": "create (mutation)",
+      "query": "mutation { models { Task(create: [{ name: \"bench\", done: false }]) { id name done } } }"
+    }
+  ]
+}

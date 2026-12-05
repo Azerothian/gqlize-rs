@@ -1,6 +1,3364 @@
 {
   "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
   "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Project(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [ProjectOrderBy]\n    where: GQLTQueryProjectWhere\n    include: [GQLTProjectIncludeObject]\n  ): ProjectList\n  Task(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TaskOrderBy]\n    where: GQLTQueryTaskWhere\n    include: [GQLTTaskIncludeObject]\n  ): TaskList\n  Charter(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [CharterOrderBy]\n    where: GQLTQueryCharterWhere\n  ): CharterList\n  Note(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [NoteOrderBy]\n    where: GQLTQueryNoteWhere\n  ): NoteList\n}\n\ntype ProjectList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Project\"\"\"\n  edges: [ProjectEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Project edge\"\"\"\ntype ProjectEdge {\n  node: Project\n  cursor: String!\n}\n\ntype Project implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  name: String!\n  tasks(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TaskOrderBy]\n    where: GQLTQueryTaskWhere\n    include: [GQLTTaskIncludeObject]\n  ): TaskHasManyTasksList\n  charter(\n    \"\"\"\n    When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n  ): Charter\n  notes(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [NoteOrderBy]\n    where: GQLTQueryNoteWhere\n  ): NoteHasManyNotesList\n}\n\ntype TaskHasManyTasksList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for TaskHasManyTasks\"\"\"\n  edges: [TaskHasManyTasksEdge!]!\n}\n\n\"\"\"TaskHasManyTasks edge\"\"\"\ntype TaskHasManyTasksEdge {\n  node: Task\n  cursor: String!\n}\n\ntype Task implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  title: String!\n\n  \"\"\"The ID of an object\"\"\"\n  ProjectId: ID\n\n  \"\"\"The ID of an object\"\"\"\n  ownerId: ID\n  owner(\n    \"\"\"\n    When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n  ): Project\n}\n\nenum TaskOrderBy {\n  idASC\n  idDESC\n  titleASC\n  titleDESC\n  ProjectIdASC\n  ProjectIdDESC\n  ownerIdASC\n  ownerIdDESC\n}\n\ninput GQLTQueryTaskWhere {\n  id: GQLTQueryTaskWhereid\n  title: GQLTQueryTaskWheretitle\n  ProjectId: GQLTQueryTaskWhereProjectId\n  ownerId: GQLTQueryTaskWhereownerId\n  or: [GQLTQueryTaskWhere]\n  and: [GQLTQueryTaskWhere]\n}\n\ninput GQLTQueryTaskWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryTaskWheretitle {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryTaskWhereProjectId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryTaskWhereownerId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTTaskIncludeObject {\n  owner: GQLTTaskIncludeownerObject\n}\n\ninput GQLTTaskIncludeownerObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryProjectWhere\n  orderBy: [ProjectOrderBy]\n  include: [GQLTProjectIncludeObject]\n}\n\ninput GQLTQueryProjectWhere {\n  id: GQLTQueryProjectWhereid\n  name: GQLTQueryProjectWherename\n  or: [GQLTQueryProjectWhere]\n  and: [GQLTQueryProjectWhere]\n}\n\ninput GQLTQueryProjectWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryProjectWherename {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\nenum ProjectOrderBy {\n  idASC\n  idDESC\n  nameASC\n  nameDESC\n}\n\ninput GQLTProjectIncludeObject {\n  tasks: GQLTProjectIncludetasksObject\n  charter: GQLTProjectIncludecharterObject\n  notes: GQLTProjectIncludenotesObject\n}\n\ninput GQLTProjectIncludetasksObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryTaskWhere\n  orderBy: [TaskOrderBy]\n  include: [GQLTTaskIncludeObject]\n}\n\ninput GQLTProjectIncludecharterObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryCharterWhere\n  orderBy: [CharterOrderBy]\n}\n\ninput GQLTQueryCharterWhere {\n  id: GQLTQueryCharterWhereid\n  text: GQLTQueryCharterWheretext\n  charterId: GQLTQueryCharterWherecharterId\n  or: [GQLTQueryCharterWhere]\n  and: [GQLTQueryCharterWhere]\n}\n\ninput GQLTQueryCharterWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryCharterWheretext {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryCharterWherecharterId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\nenum CharterOrderBy {\n  idASC\n  idDESC\n  textASC\n  textDESC\n  charterIdASC\n  charterIdDESC\n}\n\ninput GQLTProjectIncludenotesObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryNoteWhere\n  orderBy: [NoteOrderBy]\n}\n\ninput GQLTQueryNoteWhere {\n  id: GQLTQueryNoteWhereid\n  text: GQLTQueryNoteWheretext\n  ProjectId: GQLTQueryNoteWhereProjectId\n  or: [GQLTQueryNoteWhere]\n  and: [GQLTQueryNoteWhere]\n}\n\ninput GQLTQueryNoteWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryNoteWheretext {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryNoteWhereProjectId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\nenum NoteOrderBy {\n  idASC\n  idDESC\n  textASC\n  textDESC\n  ProjectIdASC\n  ProjectIdDESC\n}\n\ntype Charter implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  text: String!\n\n  \"\"\"The ID of an object\"\"\"\n  charterId: ID\n}\n\ntype NoteHasManyNotesList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for NoteHasManyNotes\"\"\"\n  edges: [NoteHasManyNotesEdge!]!\n}\n\n\"\"\"NoteHasManyNotes edge\"\"\"\ntype NoteHasManyNotesEdge {\n  node: Note\n  cursor: String!\n}\n\ntype Note implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  text: String!\n\n  \"\"\"The ID of an object\"\"\"\n  ProjectId: ID\n}\n\ntype TaskList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Task\"\"\"\n  edges: [TaskEdge!]!\n}\n\n\"\"\"Task edge\"\"\"\ntype TaskEdge {\n  node: Task\n  cursor: String!\n}\n\ntype CharterList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Charter\"\"\"\n  edges: [CharterEdge!]!\n}\n\n\"\"\"Charter edge\"\"\"\ntype CharterEdge {\n  node: Charter\n  cursor: String!\n}\n\ntype NoteList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Note\"\"\"\n  edges: [NoteEdge!]!\n}\n\n\"\"\"Note edge\"\"\"\ntype NoteEdge {\n  node: Note\n  cursor: String!\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Project(\n    \"\"\"This will create a new element for Project\"\"\"\n    create: [ProjectRequiredInput]\n\n    \"\"\"This will update a new element for Project\"\"\"\n    update: [ProjectUpdateInput]\n\n    \"\"\"\n    This will find elements for Project and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [ProjectSelectInput]\n\n    \"\"\"This will delete a new element for Project\"\"\"\n    delete: [GQLTQueryProjectWhere]\n  ): [Project]\n  Task(\n    \"\"\"This will create a new element for Task\"\"\"\n    create: [TaskRequiredInput]\n\n    \"\"\"This will update a new element for Task\"\"\"\n    update: [TaskUpdateInput]\n\n    \"\"\"\n    This will find elements for Task and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [TaskSelectInput]\n\n    \"\"\"This will delete a new element for Task\"\"\"\n    delete: [GQLTQueryTaskWhere]\n  ): [Task]\n  Charter(\n    \"\"\"This will create a new element for Charter\"\"\"\n    create: [CharterRequiredInput]\n\n    \"\"\"This will update a new element for Charter\"\"\"\n    update: [CharterUpdateInput]\n\n    \"\"\"\n    This will find elements for Charter and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [CharterSelectInput]\n\n    \"\"\"This will delete a new element for Charter\"\"\"\n    delete: [GQLTQueryCharterWhere]\n  ): [Charter]\n  Note(\n    \"\"\"This will create a new element for Note\"\"\"\n    create: [NoteRequiredInput]\n\n    \"\"\"This will update a new element for Note\"\"\"\n    update: [NoteUpdateInput]\n\n    \"\"\"\n    This will find elements for Note and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [NoteSelectInput]\n\n    \"\"\"This will delete a new element for Note\"\"\"\n    delete: [GQLTQueryNoteWhere]\n  ): [Note]\n}\n\n\"\"\"\"\"\"\ninput ProjectRequiredInput {\n  name: String!\n\n  \"\"\"This is the mutation object for ProjectTasksHasMany\"\"\"\n  tasks: ProjectTasksHasManyInput\n\n  \"\"\"This is the mutation object for ProjectCharterHasOne\"\"\"\n  charter: ProjectCharterHasOneInput\n\n  \"\"\"This is the mutation object for ProjectNotesHasMany\"\"\"\n  notes: ProjectNotesHasManyInput\n}\n\n\"\"\"\"\"\"\ninput ProjectTasksHasManyInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Project\n  \"\"\"\n  create: [TaskRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Project\n  \"\"\"\n  update: [ProjectTasksUpdate]\n\n  \"\"\"\n  This will add any matching elements with a relationship to the current Project\n  \"\"\"\n  add: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will replace the entire tasks set with the matching existing elements\n  \"\"\"\n  set: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Project\n  \"\"\"\n  remove: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Project\n  \"\"\"\n  delete: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Project\n  \"\"\"\n  restore: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [ProjectTasksSelect]\n}\n\n\"\"\"\"\"\"\ninput TaskRequiredInput {\n  title: String!\n\n  \"\"\"This is the mutation object for TaskOwnerBelongsTo\"\"\"\n  owner: TaskOwnerBelongsToInput\n}\n\n\"\"\"\"\"\"\ninput TaskOwnerBelongsToInput {\n  \"\"\"This will create a new element with a relationship to the current Task\"\"\"\n  create: ProjectRequiredInput\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Task\n  \"\"\"\n  update: TaskOwnerUpdate\n\n  \"\"\"This will associate an existing matching element with the current Task\"\"\"\n  set: GQLTQueryProjectWhere\n\n  \"\"\"When true, this will disassociate the current owner from the Task\"\"\"\n  remove: Boolean\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Task\n  \"\"\"\n  delete: GQLTQueryProjectWhere\n\n  \"\"\"This will restore the soft-deleted owner related to the current Task\"\"\"\n  restore: GQLTQueryProjectWhere\n\n  \"\"\"\n  This will find the matching related owner and run relationship mutations on it without modifying the element itself\n  \"\"\"\n  select: TaskOwnerSelect\n}\n\n\"\"\"\"\"\"\ninput TaskOwnerUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryProjectWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: ProjectOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProjectOptionalInput {\n  name: String\n\n  \"\"\"This is the mutation object for ProjectTasksHasMany\"\"\"\n  tasks: ProjectTasksHasManyInput\n\n  \"\"\"This is the mutation object for ProjectCharterHasOne\"\"\"\n  charter: ProjectCharterHasOneInput\n\n  \"\"\"This is the mutation object for ProjectNotesHasMany\"\"\"\n  notes: ProjectNotesHasManyInput\n}\n\n\"\"\"\"\"\"\ninput ProjectCharterHasOneInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Project\n  \"\"\"\n  create: CharterRequiredInput\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Project\n  \"\"\"\n  update: ProjectCharterUpdate\n\n  \"\"\"\n  This will associate an existing matching element with the current Project\n  \"\"\"\n  set: GQLTQueryCharterWhere\n\n  \"\"\"When true, this will disassociate the current charter from the Project\"\"\"\n  remove: Boolean\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Project\n  \"\"\"\n  delete: GQLTQueryCharterWhere\n\n  \"\"\"\n  This will restore the soft-deleted charter related to the current Project\n  \"\"\"\n  restore: GQLTQueryCharterWhere\n\n  \"\"\"\n  This will find the matching related charter and run relationship mutations on it without modifying the element itself\n  \"\"\"\n  select: ProjectCharterSelect\n}\n\n\"\"\"\"\"\"\ninput CharterRequiredInput {\n  text: String!\n}\n\n\"\"\"\"\"\"\ninput ProjectCharterUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryCharterWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: CharterOptionalInput\n}\n\n\"\"\"\"\"\"\ninput CharterOptionalInput {\n  text: String\n}\n\n\"\"\"\"\"\"\ninput ProjectCharterSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryCharterWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: CharterOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProjectNotesHasManyInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Project\n  \"\"\"\n  create: [NoteRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Project\n  \"\"\"\n  update: [ProjectNotesUpdate]\n\n  \"\"\"\n  This will add any matching elements with a relationship to the current Project\n  \"\"\"\n  add: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will replace the entire notes set with the matching existing elements\n  \"\"\"\n  set: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Project\n  \"\"\"\n  remove: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Project\n  \"\"\"\n  delete: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Project\n  \"\"\"\n  restore: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [ProjectNotesSelect]\n}\n\n\"\"\"\"\"\"\ninput NoteRequiredInput {\n  text: String!\n}\n\n\"\"\"\"\"\"\ninput ProjectNotesUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: NoteOptionalInput\n}\n\n\"\"\"\"\"\"\ninput NoteOptionalInput {\n  text: String\n}\n\n\"\"\"\"\"\"\ninput ProjectNotesSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: NoteOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskOwnerSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryProjectWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ProjectOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProjectTasksUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskOptionalInput {\n  title: String\n\n  \"\"\"This is the mutation object for TaskOwnerBelongsTo\"\"\"\n  owner: TaskOwnerBelongsToInput\n}\n\n\"\"\"\"\"\"\ninput ProjectTasksSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProjectUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryProjectWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: ProjectOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProjectSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryProjectWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ProjectOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput CharterUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryCharterWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: CharterOptionalInput\n}\n\n\"\"\"\"\"\"\ninput CharterSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryCharterWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: CharterOptionalInput\n}\n\n\"\"\"\"\"\"\ninput NoteUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: NoteOptionalInput\n}\n\n\"\"\"\"\"\"\ninput NoteSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: NoteOptionalInput\n}",
+  "artifact": {
+    "formatVersion": 2,
+    "fingerprint": {
+      "formatVersion": 1,
+      "gqlizeVersion": "6.0.0",
+      "graphqlVersion": "17.0.2",
+      "adapters": "c1551a7d5c7a07b4bb8545e78e26fc017e23d7e6b9f26230db10061e1dcaacc1",
+      "models": "02cb6c6c3ae6a5d401dee7f6b353a1186a7550bf8657ff53f7836b3914742e19",
+      "permissionProfile": null,
+      "idProfile": null,
+      "cursorProfile": null,
+      "optionsShape": "503c51bc7fc8de1971090cc1ea8dd3ea67a41a1b4dbf661d106c8ae5a1f1b796"
+    },
+    "query": "RootQuery",
+    "mutation": "Mutation",
+    "types": [
+      {
+        "kind": "object",
+        "name": "RootQuery",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Node",
+            "description": "Fetches an object given its ID",
+            "args": [
+              {
+                "name": "id",
+                "type": "ID!",
+                "description": "The ID of an object"
+              }
+            ],
+            "binding": {
+              "kind": "nodeField"
+            }
+          },
+          {
+            "name": "models",
+            "type": "QueryModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "QueryModels",
+        "fields": [
+          {
+            "name": "Project",
+            "type": "ProjectList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[ProjectOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryProjectWhere"
+              },
+              {
+                "name": "include",
+                "type": "[GQLTProjectIncludeObject]"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Project",
+              "targetDefName": "Project",
+              "data": {
+                "source": "findAll",
+                "defName": "Project"
+              }
+            }
+          },
+          {
+            "name": "Task",
+            "type": "TaskList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[TaskOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryTaskWhere"
+              },
+              {
+                "name": "include",
+                "type": "[GQLTTaskIncludeObject]"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Task",
+              "targetDefName": "Task",
+              "data": {
+                "source": "findAll",
+                "defName": "Task"
+              }
+            }
+          },
+          {
+            "name": "Charter",
+            "type": "CharterList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[CharterOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryCharterWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Charter",
+              "targetDefName": "Charter",
+              "data": {
+                "source": "findAll",
+                "defName": "Charter"
+              }
+            }
+          },
+          {
+            "name": "Note",
+            "type": "NoteList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[NoteOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryNoteWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Note",
+              "targetDefName": "Note",
+              "data": {
+                "source": "findAll",
+                "defName": "Note"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ProjectList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[ProjectEdge!]!",
+            "description": "List of edges for Project"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "PageInfo",
+        "fields": [
+          {
+            "name": "hasNextPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "hasPreviousPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "startCursor",
+            "type": "String"
+          },
+          {
+            "name": "endCursor",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ProjectEdge",
+        "description": "Project edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Project"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Project",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Project",
+              "fieldName": "id",
+              "typeName": "Project",
+              "nullable": false
+            }
+          },
+          {
+            "name": "name",
+            "type": "String!"
+          },
+          {
+            "name": "tasks",
+            "type": "TaskHasManyTasksList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[TaskOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryTaskWhere"
+              },
+              {
+                "name": "include",
+                "type": "[GQLTTaskIncludeObject]"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "TaskHasManyTasks",
+              "targetDefName": "Task",
+              "data": {
+                "source": "manyRelationship",
+                "defName": "Task",
+                "parentDefName": "Project",
+                "relName": "tasks"
+              }
+            }
+          },
+          {
+            "name": "charter",
+            "type": "Charter",
+            "args": [
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              }
+            ],
+            "binding": {
+              "kind": "singleRelationship",
+              "defName": "Project",
+              "relName": "charter",
+              "targetDefName": "Charter"
+            }
+          },
+          {
+            "name": "notes",
+            "type": "NoteHasManyNotesList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[NoteOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryNoteWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "NoteHasManyNotes",
+              "targetDefName": "Note",
+              "data": {
+                "source": "manyRelationship",
+                "defName": "Note",
+                "parentDefName": "Project",
+                "relName": "notes"
+              }
+            }
+          }
+        ],
+        "model": {
+          "defName": "Project"
+        }
+      },
+      {
+        "kind": "object",
+        "name": "TaskHasManyTasksList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[TaskHasManyTasksEdge!]!",
+            "description": "List of edges for TaskHasManyTasks"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "TaskHasManyTasksEdge",
+        "description": "TaskHasManyTasks edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Task"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Task",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Task",
+              "fieldName": "id",
+              "typeName": "Task",
+              "nullable": false
+            }
+          },
+          {
+            "name": "title",
+            "type": "String!"
+          },
+          {
+            "name": "ProjectId",
+            "type": "ID",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Task",
+              "fieldName": "ProjectId",
+              "typeName": "Project",
+              "nullable": true
+            }
+          },
+          {
+            "name": "ownerId",
+            "type": "ID",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Task",
+              "fieldName": "ownerId",
+              "typeName": "Project",
+              "nullable": true
+            }
+          },
+          {
+            "name": "owner",
+            "type": "Project",
+            "args": [
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              }
+            ],
+            "binding": {
+              "kind": "singleRelationship",
+              "defName": "Task",
+              "relName": "owner",
+              "targetDefName": "Project"
+            }
+          }
+        ],
+        "model": {
+          "defName": "Task"
+        }
+      },
+      {
+        "kind": "enum",
+        "name": "TaskOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "titleASC",
+            "value": [
+              "title",
+              "ASC"
+            ]
+          },
+          {
+            "name": "titleDESC",
+            "value": [
+              "title",
+              "DESC"
+            ]
+          },
+          {
+            "name": "ProjectIdASC",
+            "value": [
+              "ProjectId",
+              "ASC"
+            ]
+          },
+          {
+            "name": "ProjectIdDESC",
+            "value": [
+              "ProjectId",
+              "DESC"
+            ]
+          },
+          {
+            "name": "ownerIdASC",
+            "value": [
+              "ownerId",
+              "ASC"
+            ]
+          },
+          {
+            "name": "ownerIdDESC",
+            "value": [
+              "ownerId",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryTaskWhereid"
+          },
+          {
+            "name": "title",
+            "type": "GQLTQueryTaskWheretitle"
+          },
+          {
+            "name": "ProjectId",
+            "type": "GQLTQueryTaskWhereProjectId"
+          },
+          {
+            "name": "ownerId",
+            "type": "GQLTQueryTaskWhereownerId"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryTaskWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryTaskWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWheretitle",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWhereProjectId",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWhereownerId",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTTaskIncludeObject",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "GQLTTaskIncludeownerObject"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTTaskIncludeownerObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryProjectWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[ProjectOrderBy]"
+          },
+          {
+            "name": "include",
+            "type": "[GQLTProjectIncludeObject]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProjectWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryProjectWhereid"
+          },
+          {
+            "name": "name",
+            "type": "GQLTQueryProjectWherename"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryProjectWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryProjectWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProjectWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProjectWherename",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "enum",
+        "name": "ProjectOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "nameASC",
+            "value": [
+              "name",
+              "ASC"
+            ]
+          },
+          {
+            "name": "nameDESC",
+            "value": [
+              "name",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTProjectIncludeObject",
+        "fields": [
+          {
+            "name": "tasks",
+            "type": "GQLTProjectIncludetasksObject"
+          },
+          {
+            "name": "charter",
+            "type": "GQLTProjectIncludecharterObject"
+          },
+          {
+            "name": "notes",
+            "type": "GQLTProjectIncludenotesObject"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTProjectIncludetasksObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[TaskOrderBy]"
+          },
+          {
+            "name": "include",
+            "type": "[GQLTTaskIncludeObject]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTProjectIncludecharterObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryCharterWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[CharterOrderBy]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryCharterWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryCharterWhereid"
+          },
+          {
+            "name": "text",
+            "type": "GQLTQueryCharterWheretext"
+          },
+          {
+            "name": "charterId",
+            "type": "GQLTQueryCharterWherecharterId"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryCharterWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryCharterWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryCharterWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryCharterWheretext",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryCharterWherecharterId",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "enum",
+        "name": "CharterOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "textASC",
+            "value": [
+              "text",
+              "ASC"
+            ]
+          },
+          {
+            "name": "textDESC",
+            "value": [
+              "text",
+              "DESC"
+            ]
+          },
+          {
+            "name": "charterIdASC",
+            "value": [
+              "charterId",
+              "ASC"
+            ]
+          },
+          {
+            "name": "charterIdDESC",
+            "value": [
+              "charterId",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTProjectIncludenotesObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryNoteWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[NoteOrderBy]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryNoteWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryNoteWhereid"
+          },
+          {
+            "name": "text",
+            "type": "GQLTQueryNoteWheretext"
+          },
+          {
+            "name": "ProjectId",
+            "type": "GQLTQueryNoteWhereProjectId"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryNoteWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryNoteWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryNoteWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryNoteWheretext",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryNoteWhereProjectId",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "enum",
+        "name": "NoteOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "textASC",
+            "value": [
+              "text",
+              "ASC"
+            ]
+          },
+          {
+            "name": "textDESC",
+            "value": [
+              "text",
+              "DESC"
+            ]
+          },
+          {
+            "name": "ProjectIdASC",
+            "value": [
+              "ProjectId",
+              "ASC"
+            ]
+          },
+          {
+            "name": "ProjectIdDESC",
+            "value": [
+              "ProjectId",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Charter",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Charter",
+              "fieldName": "id",
+              "typeName": "Charter",
+              "nullable": false
+            }
+          },
+          {
+            "name": "text",
+            "type": "String!"
+          },
+          {
+            "name": "charterId",
+            "type": "ID",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Charter",
+              "fieldName": "charterId",
+              "typeName": "Project",
+              "nullable": true
+            }
+          }
+        ],
+        "model": {
+          "defName": "Charter"
+        }
+      },
+      {
+        "kind": "object",
+        "name": "NoteHasManyNotesList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[NoteHasManyNotesEdge!]!",
+            "description": "List of edges for NoteHasManyNotes"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "NoteHasManyNotesEdge",
+        "description": "NoteHasManyNotes edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Note"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Note",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Note",
+              "fieldName": "id",
+              "typeName": "Note",
+              "nullable": false
+            }
+          },
+          {
+            "name": "text",
+            "type": "String!"
+          },
+          {
+            "name": "ProjectId",
+            "type": "ID",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Note",
+              "fieldName": "ProjectId",
+              "typeName": "Project",
+              "nullable": true
+            }
+          }
+        ],
+        "model": {
+          "defName": "Note"
+        }
+      },
+      {
+        "kind": "object",
+        "name": "TaskList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[TaskEdge!]!",
+            "description": "List of edges for Task"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "TaskEdge",
+        "description": "Task edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Task"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "CharterList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[CharterEdge!]!",
+            "description": "List of edges for Charter"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "CharterEdge",
+        "description": "Charter edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Charter"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "NoteList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[NoteEdge!]!",
+            "description": "List of edges for Note"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "NoteEdge",
+        "description": "Note edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Note"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Mutation",
+        "fields": [
+          {
+            "name": "models",
+            "type": "MutationModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "MutationModels",
+        "fields": [
+          {
+            "name": "Project",
+            "type": "[Project]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[ProjectRequiredInput]",
+                "description": "This will create a new element for Project"
+              },
+              {
+                "name": "update",
+                "type": "[ProjectUpdateInput]",
+                "description": "This will update a new element for Project"
+              },
+              {
+                "name": "select",
+                "type": "[ProjectSelectInput]",
+                "description": "This will find elements for Project and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryProjectWhere]",
+                "description": "This will delete a new element for Project"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Project"
+            }
+          },
+          {
+            "name": "Task",
+            "type": "[Task]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[TaskRequiredInput]",
+                "description": "This will create a new element for Task"
+              },
+              {
+                "name": "update",
+                "type": "[TaskUpdateInput]",
+                "description": "This will update a new element for Task"
+              },
+              {
+                "name": "select",
+                "type": "[TaskSelectInput]",
+                "description": "This will find elements for Task and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryTaskWhere]",
+                "description": "This will delete a new element for Task"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Task"
+            }
+          },
+          {
+            "name": "Charter",
+            "type": "[Charter]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[CharterRequiredInput]",
+                "description": "This will create a new element for Charter"
+              },
+              {
+                "name": "update",
+                "type": "[CharterUpdateInput]",
+                "description": "This will update a new element for Charter"
+              },
+              {
+                "name": "select",
+                "type": "[CharterSelectInput]",
+                "description": "This will find elements for Charter and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryCharterWhere]",
+                "description": "This will delete a new element for Charter"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Charter"
+            }
+          },
+          {
+            "name": "Note",
+            "type": "[Note]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[NoteRequiredInput]",
+                "description": "This will create a new element for Note"
+              },
+              {
+                "name": "update",
+                "type": "[NoteUpdateInput]",
+                "description": "This will update a new element for Note"
+              },
+              {
+                "name": "select",
+                "type": "[NoteSelectInput]",
+                "description": "This will find elements for Note and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryNoteWhere]",
+                "description": "This will delete a new element for Note"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Note"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "name",
+            "type": "String!"
+          },
+          {
+            "name": "tasks",
+            "type": "ProjectTasksHasManyInput",
+            "description": "This is the mutation object for ProjectTasksHasMany"
+          },
+          {
+            "name": "charter",
+            "type": "ProjectCharterHasOneInput",
+            "description": "This is the mutation object for ProjectCharterHasOne"
+          },
+          {
+            "name": "notes",
+            "type": "ProjectNotesHasManyInput",
+            "description": "This is the mutation object for ProjectNotesHasMany"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectTasksHasManyInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "[TaskRequiredInput]",
+            "description": "This will create a new element with a relationship to the current Project"
+          },
+          {
+            "name": "update",
+            "type": "[ProjectTasksUpdate]",
+            "description": "This will update any matching elements that have a relationship to the current Project"
+          },
+          {
+            "name": "add",
+            "type": "[GQLTQueryTaskWhere]",
+            "description": "This will add any matching elements with a relationship to the current Project"
+          },
+          {
+            "name": "set",
+            "type": "[GQLTQueryTaskWhere]",
+            "description": "This will replace the entire tasks set with the matching existing elements"
+          },
+          {
+            "name": "remove",
+            "type": "[GQLTQueryTaskWhere]",
+            "description": "This will remove the relationship from any matching elements from the current Project"
+          },
+          {
+            "name": "delete",
+            "type": "[GQLTQueryTaskWhere]",
+            "description": "This will delete any matching elements that have a relationship with the current Project"
+          },
+          {
+            "name": "restore",
+            "type": "[GQLTQueryTaskWhere]",
+            "description": "This will restore any soft-deleted matching elements related to the current Project"
+          },
+          {
+            "name": "select",
+            "type": "[ProjectTasksSelect]",
+            "description": "This will find matching related elements and run relationship mutations on them without modifying the elements themselves"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "title",
+            "type": "String!"
+          },
+          {
+            "name": "owner",
+            "type": "TaskOwnerBelongsToInput",
+            "description": "This is the mutation object for TaskOwnerBelongsTo"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskOwnerBelongsToInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "ProjectRequiredInput",
+            "description": "This will create a new element with a relationship to the current Task"
+          },
+          {
+            "name": "update",
+            "type": "TaskOwnerUpdate",
+            "description": "This will update any matching elements that have a relationship to the current Task"
+          },
+          {
+            "name": "set",
+            "type": "GQLTQueryProjectWhere",
+            "description": "This will associate an existing matching element with the current Task"
+          },
+          {
+            "name": "remove",
+            "type": "Boolean",
+            "description": "When true, this will disassociate the current owner from the Task"
+          },
+          {
+            "name": "delete",
+            "type": "GQLTQueryProjectWhere",
+            "description": "This will delete any matching elements that have a relationship with the current Task"
+          },
+          {
+            "name": "restore",
+            "type": "GQLTQueryProjectWhere",
+            "description": "This will restore the soft-deleted owner related to the current Task"
+          },
+          {
+            "name": "select",
+            "type": "TaskOwnerSelect",
+            "description": "This will find the matching related owner and run relationship mutations on it without modifying the element itself"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskOwnerUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProjectWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "ProjectOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "name",
+            "type": "String"
+          },
+          {
+            "name": "tasks",
+            "type": "ProjectTasksHasManyInput",
+            "description": "This is the mutation object for ProjectTasksHasMany"
+          },
+          {
+            "name": "charter",
+            "type": "ProjectCharterHasOneInput",
+            "description": "This is the mutation object for ProjectCharterHasOne"
+          },
+          {
+            "name": "notes",
+            "type": "ProjectNotesHasManyInput",
+            "description": "This is the mutation object for ProjectNotesHasMany"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectCharterHasOneInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "CharterRequiredInput",
+            "description": "This will create a new element with a relationship to the current Project"
+          },
+          {
+            "name": "update",
+            "type": "ProjectCharterUpdate",
+            "description": "This will update any matching elements that have a relationship to the current Project"
+          },
+          {
+            "name": "set",
+            "type": "GQLTQueryCharterWhere",
+            "description": "This will associate an existing matching element with the current Project"
+          },
+          {
+            "name": "remove",
+            "type": "Boolean",
+            "description": "When true, this will disassociate the current charter from the Project"
+          },
+          {
+            "name": "delete",
+            "type": "GQLTQueryCharterWhere",
+            "description": "This will delete any matching elements that have a relationship with the current Project"
+          },
+          {
+            "name": "restore",
+            "type": "GQLTQueryCharterWhere",
+            "description": "This will restore the soft-deleted charter related to the current Project"
+          },
+          {
+            "name": "select",
+            "type": "ProjectCharterSelect",
+            "description": "This will find the matching related charter and run relationship mutations on it without modifying the element itself"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "CharterRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "text",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectCharterUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryCharterWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "CharterOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "CharterOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "text",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectCharterSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryCharterWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "CharterOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectNotesHasManyInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "[NoteRequiredInput]",
+            "description": "This will create a new element with a relationship to the current Project"
+          },
+          {
+            "name": "update",
+            "type": "[ProjectNotesUpdate]",
+            "description": "This will update any matching elements that have a relationship to the current Project"
+          },
+          {
+            "name": "add",
+            "type": "[GQLTQueryNoteWhere]",
+            "description": "This will add any matching elements with a relationship to the current Project"
+          },
+          {
+            "name": "set",
+            "type": "[GQLTQueryNoteWhere]",
+            "description": "This will replace the entire notes set with the matching existing elements"
+          },
+          {
+            "name": "remove",
+            "type": "[GQLTQueryNoteWhere]",
+            "description": "This will remove the relationship from any matching elements from the current Project"
+          },
+          {
+            "name": "delete",
+            "type": "[GQLTQueryNoteWhere]",
+            "description": "This will delete any matching elements that have a relationship with the current Project"
+          },
+          {
+            "name": "restore",
+            "type": "[GQLTQueryNoteWhere]",
+            "description": "This will restore any soft-deleted matching elements related to the current Project"
+          },
+          {
+            "name": "select",
+            "type": "[ProjectNotesSelect]",
+            "description": "This will find matching related elements and run relationship mutations on them without modifying the elements themselves"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "NoteRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "text",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectNotesUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryNoteWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "NoteOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "NoteOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "text",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectNotesSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryNoteWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "NoteOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskOwnerSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProjectWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "ProjectOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectTasksUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "TaskOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "name": "owner",
+            "type": "TaskOwnerBelongsToInput",
+            "description": "This is the mutation object for TaskOwnerBelongsTo"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectTasksSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "TaskOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProjectWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ProjectOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProjectSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProjectWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ProjectOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "TaskOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "TaskOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "CharterUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryCharterWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "CharterOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "CharterSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryCharterWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "CharterOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "NoteUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryNoteWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "NoteOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "NoteSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryNoteWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "NoteOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      }
+    ],
+    "ledger": {
+      "formatVersion": 2,
+      "modelTypes": [
+        "Project",
+        "Project[]",
+        "Task",
+        "Task[]",
+        "Charter",
+        "Charter[]",
+        "Note",
+        "Note[]"
+      ],
+      "externalTypes": {},
+      "extendFields": {
+        "query": [],
+        "mutation": []
+      },
+      "scalars": {}
+    }
+  },
   "cases": [
     {
       "name": "default keys",

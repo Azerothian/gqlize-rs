@@ -11,7 +11,7 @@ use ormize::entity::Db;
 use ormize::model::Event;
 use ormize::model::{Model, Registry};
 use ormize::permission::{Gates, Permission, ScopeOperation};
-use ormize::read::{Deleted, ListQuery, Reader, Required};
+use ormize::read::{Deleted, JoinCount, ListQuery, Reader, Required};
 use ormize::scope::{self as orm_scope, ScopeCx};
 use ormize::write::{KeyTranslator, MutationArgs, Writer};
 use ormize::OrmError;
@@ -43,7 +43,15 @@ pub struct RowObj {
     pub eager: bool,
     /// The root `include` argument, by relationship.
     pub includes: HashMap<String, IncludeDesc>,
+    /// The relationships a root list's eager JOIN loaded below this row.
+    pub preload: Option<Arc<Preload>>,
 }
+
+/// What an eager find JOINed below a row, by relationship: the related
+/// rows in the JOIN's own order (what orders a JOINed collection in gqlize),
+/// each with what was JOINed below it.
+#[derive(Debug, Default)]
+pub struct Preload(pub HashMap<String, Vec<(Row, Arc<Preload>)>>);
 
 impl RowObj {
     pub fn plain(model: &str, row: Row) -> Self {
@@ -52,6 +60,7 @@ impl RowObj {
             row,
             eager: false,
             includes: HashMap::new(),
+            preload: None,
         }
     }
 }
@@ -304,6 +313,43 @@ fn node_sel(field: &Sel) -> Option<&Sel> {
 /// selected columns, the keys selected relationships resolve through, the
 /// sort columns, and what selected exposed methods declare in `fields`
 /// (`"*"`: no narrowing). `None` (no selection) loads every column.
+/// Sequelize `selectedAttributes`: the primary key first, then the kept
+/// fields in reverse declaration order (each was `unshift`ed); every field
+/// when the selection does not narrow.
+fn sequelize_attributes(
+    m: &Model,
+    kept: &Option<std::collections::HashSet<String>>,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in m.fields.values() {
+        if f.primary_key || kept.as_ref().is_some_and(|k| !k.contains(&f.name)) {
+            continue;
+        }
+        out.insert(0, f.name.clone());
+    }
+    for pk in m.primary_keys.iter().rev() {
+        out.insert(0, pk.clone());
+    }
+    out
+}
+
+/// A key as a map key (`1` and `"1"` alike).
+fn key_of(v: Option<&Value>) -> String {
+    match v {
+        Some(Value::String(s)) => s.clone(),
+        Some(v) => v.to_string(),
+        None => String::new(),
+    }
+}
+
+/// What was JOINed below `row` (one of `pre`'s rows, found by key).
+fn preload_of(pre: &[(Row, Arc<Preload>)], m: &Model, row: &Row) -> Option<Arc<Preload>> {
+    let key = key_of(row.get(&m.primary_key));
+    pre.iter()
+        .find(|(r, _)| key_of(r.get(&m.primary_key)) == key)
+        .map(|(_, p)| p.clone())
+}
+
 fn projection(
     m: &Model,
     node: Option<&Sel>,
@@ -444,6 +490,12 @@ impl Engine {
                 .any(|m| !m.definition.options.filters.is_empty()),
             bypass: Default::default(),
             txn: None,
+            batches: Default::default(),
+            read_wrap: false,
+            rls_identity: None,
+            after_commit: Default::default(),
+            queries: Default::default(),
+            trace: None,
         }
     }
 
@@ -455,6 +507,9 @@ impl Engine {
     /// context.
     fn reader_for(&self, sc: &ScopeCx) -> Reader<'_> {
         let mut r = self.reader();
+        r.read_wrap = sc.read_wrap;
+        r.rls_identity = sc.rls_identity.clone();
+        r.queries = Some(sc.queries.clone());
         if let Some(vary) = self
             .registry
             .cache
@@ -467,11 +522,7 @@ impl Engine {
     }
 
     fn reader(&self) -> Reader<'_> {
-        Reader {
-            registry: &self.registry,
-            backend: self.conn.get_database_backend(),
-            vary: None,
-        }
+        Reader::new(&self.registry, self.conn.get_database_backend())
     }
 
     fn ids(&self, report_as: Option<&str>) -> GlobalIds<'_> {
@@ -650,6 +701,156 @@ impl Engine {
 
     /// The root `include` argument as descriptors, plus the required filters
     /// it and the selection imply (R4.2–R4.4).
+    /// The relationships gqlize's root find JOINs (its Sequelize `include`
+    /// tree: `include` entries that are not `separate`, and the relations the
+    /// selection eager-loads), for counting join rows as Sequelize's `count`
+    /// does. `required_only`: just the required top-level ones (ormize's
+    /// `countableFrom`, the count an inline-count backend falls back to).
+    fn join_plan(
+        &self,
+        sc: &ScopeCx,
+        m: &Model,
+        field: &Sel,
+        includes: &HashMap<String, IncludeDesc>,
+        required: &[Required],
+        required_only: bool,
+    ) -> Result<Vec<JoinCount>, Error> {
+        let node = child(field, "edges").and_then(|e| child(e, "node"));
+        let mut out: Vec<JoinCount> = Vec::new();
+        let mut names: Vec<String> = Vec::new();
+        for (rel, d) in includes {
+            if !d.separate && !names.contains(rel) {
+                names.push(rel.clone());
+            }
+        }
+        if let Some(node) = &node {
+            for sel in node.selection_set() {
+                if m.associations.contains_key(sel.name()) && !names.iter().any(|n| n == sel.name())
+                {
+                    names.push(sel.name().to_string());
+                }
+            }
+        }
+        // in the include tree's order: `include` entries, then the selection
+        names.sort_by_key(|n| m.associations.get_index_of(n.as_str()));
+        for rel in names {
+            let assoc = &m.associations[&rel];
+            let req = required.iter().find(|r| r.relationship == rel);
+            if required_only && req.is_none() {
+                continue;
+            }
+            let sel = node
+                .as_ref()
+                .and_then(|n| n.selection_set().find(|s| s.name() == rel));
+            let from_include = includes.get(&rel).filter(|d| !d.separate);
+            let selected = sel.filter(|s| {
+                if !assoc.kind.is_collection() {
+                    return true;
+                }
+                let a = sel_args(s);
+                let req = truthy(a.get("required"));
+                let paginated = ["first", "last", "after", "before"]
+                    .iter()
+                    .any(|k| arg(&a, k).is_some());
+                child(s, "edges").is_some() && !(paginated && !req)
+            });
+            if from_include.is_none() && selected.is_none() && req.is_none() {
+                continue;
+            }
+            let (where_, deleted) = match req {
+                Some(r) => (r.where_.clone(), r.deleted),
+                None => {
+                    let a = selected.map(sel_args).unwrap_or_default();
+                    let w = merge_where(
+                        from_include.and_then(|d| d.where_.clone()),
+                        self.decode_where(&assoc.target, a.get("where"))?,
+                    );
+                    let w = match self.read_scope(sc, &assoc.target)? {
+                        Err(()) => merge_where(w, self.match_nothing(&assoc.target)),
+                        Ok(Some(s)) => orm_scope::merge_where(w, Some(&s)),
+                        Ok(None) => w,
+                    };
+                    let deleted = deleted_of(a.get("deleted"))
+                        .or(from_include.and_then(|d| d.deleted))
+                        .unwrap_or_default();
+                    (w, deleted)
+                }
+            };
+            let children = match selected {
+                Some(s) if !required_only => {
+                    let target = self.model(&assoc.target)?;
+                    // a single relation's selection is the target itself
+                    let wrapped;
+                    let below = if assoc.kind.is_collection() {
+                        s
+                    } else {
+                        wrapped = Sel {
+                            name: s.name.clone(),
+                            args: Map::new(),
+                            children: vec![Sel {
+                                name: "edges".into(),
+                                args: Map::new(),
+                                children: vec![Sel {
+                                    name: "node".into(),
+                                    args: Map::new(),
+                                    children: s.children.clone(),
+                                }],
+                            }],
+                        };
+                        &wrapped
+                    };
+                    let nested_required: Vec<Required> =
+                        self.plan_required_below(sc, target, below)?;
+                    self.join_plan(sc, target, below, &HashMap::new(), &nested_required, false)?
+                }
+                _ => vec![],
+            };
+            out.push(JoinCount {
+                rel,
+                required: req.is_some(),
+                where_,
+                deleted,
+                children,
+            });
+        }
+        Ok(out)
+    }
+
+    /// The required relations a nested selection asks for (`required: true`).
+    fn plan_required_below(
+        &self,
+        sc: &ScopeCx,
+        m: &Model,
+        field: &Sel,
+    ) -> Result<Vec<Required>, Error> {
+        let mut out = Vec::new();
+        let Some(node) = child(field, "edges").and_then(|e| child(e, "node")) else {
+            return Ok(out);
+        };
+        for sel in node.selection_set() {
+            let Some(assoc) = m.associations.get(sel.name()) else {
+                continue;
+            };
+            let a = sel_args(sel);
+            if !truthy(a.get("required")) {
+                continue;
+            }
+            let w = self.decode_where(&assoc.target, a.get("where"))?;
+            let w = match self.read_scope(sc, &assoc.target)? {
+                Err(()) => merge_where(w, self.match_nothing(&assoc.target)),
+                Ok(Some(s)) => orm_scope::merge_where(w, Some(&s)),
+                Ok(None) => w,
+            };
+            out.push(Required {
+                relationship: sel.name().to_string(),
+                where_: w,
+                nested: vec![],
+                deleted: deleted_of(a.get("deleted")).unwrap_or_default(),
+            });
+        }
+        Ok(out)
+    }
+
     fn plan_root(
         &self,
         sc: &ScopeCx,
@@ -792,6 +993,17 @@ impl Engine {
             Ok(None) => {}
         }
         let (includes, required) = self.plan_root(sc, m, args, field)?;
+        // a backend without an inline count (MySQL) answers `total` with a
+        // separate COUNT over the find's whole include tree (join rows); the
+        // others fall back to one over its required includes
+        let inline_count = self.conn.get_database_backend() != sea_orm::DbBackend::MySql;
+        let joins_all = self.join_plan(sc, m, field, &includes, &required, false)?;
+        let joins_required = self.join_plan(sc, m, field, &includes, &required, true)?;
+        let count_joins = if inline_count {
+            &joins_required
+        } else {
+            &joins_all
+        };
         let mut q = ListQuery {
             where_,
             order: order_by(args),
@@ -810,7 +1022,7 @@ impl Engine {
         };
         let count = || async {
             reader
-                .count(self.db_for(sc), model, &count_q)
+                .count_join_rows(self.db_for(sc), model, &count_q, count_joins)
                 .await
                 .map(|n| n as i64)
                 .map_err(orm_error)
@@ -877,7 +1089,7 @@ impl Engine {
         };
         let count = || async {
             reader
-                .count(self.db_for(sc), model, &count_q)
+                .count_join_rows(self.db_for(sc), model, &count_q, count_joins)
                 .await
                 .map(|n| n as i64)
                 .map_err(orm_error)
@@ -898,7 +1110,9 @@ impl Engine {
         // has an offset; an empty page at offset 0 has total 0
         // the window count runs with the fetch (after `before`); only the
         // separate COUNT of an empty page uses the count options
-        let total = if !rows.is_empty() {
+        let total = if !inline_count {
+            count().await?
+        } else if !rows.is_empty() {
             let after_q = ListQuery {
                 limit: None,
                 offset: None,
@@ -915,6 +1129,28 @@ impl Engine {
             count().await?
         } else {
             0
+        };
+        // the relations gqlize's eager find JOINs below these rows: one
+        // Sequelize-shaped query, whose row order orders them
+        let preloads = match node_sel(field) {
+            // a scope's filters are SQL of gqlize's own shape: the JOIN
+            // would not be the one it runs
+            Some(node) if !rows.is_empty() && !sc.active() => {
+                let names: Vec<&str> = q.required.iter().map(|r| r.relationship.as_str()).collect();
+                match self.eager_tree(sc, m, node, &includes, &names)? {
+                    Some(tree) if !tree.is_empty() => {
+                        let attrs =
+                            sequelize_attributes(m, &projection(m, Some(node), &order_by(args)));
+                        let eager = reader
+                            .list_eager(self.db_for(sc), model, &q, &attrs, &tree)
+                            .await
+                            .map_err(orm_error)?;
+                        Some(self.preloads(m, eager)?)
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
         };
         // `csv` widens the read to every column
         let proj = if child(field, "csv").is_some() {
@@ -949,14 +1185,184 @@ impl Engine {
             }
             let mut row = narrow(row, &proj);
             row.extend(loaded);
+            let preload = preloads
+                .as_ref()
+                .and_then(|p| p.get(&key_of(row.get(&m.primary_key))))
+                .cloned();
             objs.push(RowObj {
                 model: model.to_string(),
                 row,
                 eager: true,
                 includes: includes.clone(),
+                preload,
             });
         }
         Ok(page(&*self.cursor_codec, name, args, &p, objs, total))
+    }
+
+    /// gqlize's eager include tree below a root list's rows (the relations
+    /// it JOINs, with their `where`, scope and `required`), or `None` when it
+    /// hoists a nested `orderBy` into the find (those keep their own order)
+    /// or JOINs through a table this does not.
+    fn eager_tree(
+        &self,
+        sc: &ScopeCx,
+        m: &Model,
+        node: &Sel,
+        includes: &HashMap<String, IncludeDesc>,
+        required: &[&str],
+    ) -> Result<Option<Vec<ormize::read::EagerInclude>>, Error> {
+        let mut out = Vec::new();
+        for sel in node.selection_set() {
+            let Some(assoc) = m.associations.get(sel.name()) else {
+                continue;
+            };
+            let a = sel_args(sel);
+            if arg(&a, "orderBy").is_some() || assoc.is_btm() {
+                return Ok(None);
+            }
+            let rel = sel.name();
+            let inc = includes.get(rel);
+            let target = self.model(&assoc.target)?;
+            let req = truthy(a.get("required")) || required.contains(&rel);
+            let below: Sel;
+            let next = if assoc.kind.is_collection() {
+                let has_edges = child(sel, "edges").is_some();
+                let paginated = ["first", "last", "after", "before"]
+                    .iter()
+                    .any(|k| arg(&a, k).is_some());
+                let last_only = arg(&a, "last").is_some()
+                    && ["first", "after", "before"]
+                        .iter()
+                        .all(|k| arg(&a, k).is_none());
+                let separate =
+                    !req && ((paginated && !last_only) || inc.is_some_and(|i| i.separate));
+                let joined = (has_edges || req) && !separate && !(paginated && !req);
+                if !joined {
+                    continue;
+                }
+                match child(sel, "edges").and_then(|e| child(e, "node")) {
+                    Some(n) => n,
+                    None => {
+                        below = Sel::default();
+                        &below
+                    }
+                }
+            } else {
+                sel
+            };
+            let mut where_ = merge_where(
+                inc.and_then(|i| i.where_.clone()),
+                if assoc.kind.is_collection() {
+                    self.decode_where(&assoc.target, a.get("where"))?
+                } else {
+                    None
+                },
+            );
+            match self.read_scope(sc, &assoc.target)? {
+                Err(()) => where_ = merge_where(where_, self.match_nothing(&assoc.target)),
+                Ok(Some(w)) => where_ = orm_scope::merge_where(where_, Some(&w)),
+                Ok(None) => {}
+            }
+            let Some(children) = self.eager_tree(sc, target, next, &HashMap::new(), &[])? else {
+                return Ok(None);
+            };
+            out.push(ormize::read::EagerInclude {
+                rel: rel.to_string(),
+                required: req,
+                where_,
+                deleted: deleted_of(a.get("deleted"))
+                    .or(inc.and_then(|i| i.deleted))
+                    .unwrap_or_default(),
+                children,
+            });
+        }
+        Ok(Some(out))
+    }
+
+    /// An eager find's rows as each root row's [`Preload`] (by its key): a
+    /// related row once per parent, in the order the JOIN first returned it.
+    fn preloads(
+        &self,
+        root: &Model,
+        rows: Vec<ormize::read::EagerRow>,
+    ) -> Result<HashMap<String, Arc<Preload>>, Error> {
+        struct Node {
+            row: Row,
+            children: indexmap::IndexMap<String, Vec<usize>>,
+        }
+        let mut arena: Vec<Node> = Vec::new();
+        let mut roots: indexmap::IndexMap<String, usize> = indexmap::IndexMap::new();
+        let mut index: HashMap<(usize, String, String), usize> = HashMap::new();
+        // the model at each include path
+        let mut models: HashMap<String, &Model> = HashMap::new();
+        models.insert(String::new(), root);
+        for er in rows {
+            let root_idx = *roots.entry(key_of(Some(&er.root_key))).or_insert_with(|| {
+                arena.push(Node {
+                    row: Row::new(),
+                    children: Default::default(),
+                });
+                arena.len() - 1
+            });
+            let mut at: HashMap<String, Option<usize>> = HashMap::new();
+            at.insert(String::new(), Some(root_idx));
+            for (path, row) in er.rows {
+                let (parent_path, rel) = match path.rsplit_once("->") {
+                    Some((p, r)) => (p.to_string(), r.to_string()),
+                    None => (String::new(), path.clone()),
+                };
+                let Some(Some(parent)) = at.get(&parent_path).copied() else {
+                    at.insert(path, None);
+                    continue;
+                };
+                if !models.contains_key(&path) {
+                    let pm = models[&parent_path];
+                    let target = self.model(&pm.associations[&rel].target)?;
+                    models.insert(path.clone(), target);
+                }
+                arena[parent].children.entry(rel.clone()).or_default();
+                let Some(row) = row else {
+                    at.insert(path, None);
+                    continue;
+                };
+                let key = key_of(row.get(&models[&path].primary_key));
+                let idx = match index.get(&(parent, rel.clone(), key.clone())) {
+                    Some(i) => *i,
+                    None => {
+                        arena.push(Node {
+                            row,
+                            children: Default::default(),
+                        });
+                        let i = arena.len() - 1;
+                        arena[parent].children.get_mut(&rel).expect("entry").push(i);
+                        index.insert((parent, rel.clone(), key), i);
+                        i
+                    }
+                };
+                at.insert(path, Some(idx));
+            }
+        }
+        fn build(arena: &[Node], i: usize) -> Arc<Preload> {
+            Arc::new(Preload(
+                arena[i]
+                    .children
+                    .iter()
+                    .map(|(rel, kids)| {
+                        (
+                            rel.clone(),
+                            kids.iter()
+                                .map(|k| (arena[*k].row.clone(), build(arena, *k)))
+                                .collect(),
+                        )
+                    })
+                    .collect(),
+            ))
+        }
+        Ok(roots
+            .into_iter()
+            .map(|(k, i)| (k, build(&arena, i)))
+            .collect())
     }
 
     /// A relation an exposed method `include`s: the related row (or null)
@@ -1030,6 +1436,7 @@ impl Engine {
         field: &Sel,
         sc: &ScopeCx,
     ) -> Result<ConnPage, Error> {
+        sc.traced(None);
         let pm = self.model(parent_model)?;
         let assoc = pm
             .associations
@@ -1099,6 +1506,7 @@ impl Engine {
             row: narrow(row, &proj),
             eager,
             includes: HashMap::new(),
+            preload: None,
         };
 
         // eager loading JOINs a hasMany or a plain belongsToMany (a
@@ -1139,6 +1547,38 @@ impl Engine {
                     let objs = rows.into_iter().map(|r| child_obj(r, true)).collect();
                     return Ok(page(&*self.cursor_codec, name, args, &p, objs, total));
                 }
+                // JOINed by the root list's eager find, in its order
+                if let Some(pre) = parent.preload.as_ref().and_then(|p| p.0.get(rel)) {
+                    let tm = self.model(&target)?;
+                    let rows = reader
+                        .after_find(tm, pre.iter().map(|(r, _)| r.clone()).collect())
+                        .map_err(orm_error)?;
+                    let loaded = rows.len() as i64;
+                    let rows: Vec<Row> = if first_or_last {
+                        rows.into_iter()
+                            .skip(p.offset as usize)
+                            .take(p.limit as usize)
+                            .collect()
+                    } else {
+                        rows
+                    };
+                    let total = if first_or_last {
+                        count().await?
+                    } else {
+                        loaded
+                    };
+                    let objs = rows
+                        .into_iter()
+                        .map(|r| {
+                            let preload = preload_of(pre, tm, &r);
+                            RowObj {
+                                preload,
+                                ..child_obj(r, true)
+                            }
+                        })
+                        .collect();
+                    return Ok(page(&*self.cursor_codec, name, args, &p, objs, total));
+                }
                 // joined: every related row, sliced in memory with first/last
                 // (Sequelize fires no `beforeFind` for a JOINed include, and
                 // gqlize fires its `afterFind` by hand)
@@ -1146,10 +1586,36 @@ impl Engine {
                     no_before_find: true,
                     ..base.clone()
                 };
-                let rows = reader
-                    .list(self.db_for(sc), &target, &joined)
-                    .await
-                    .map_err(orm_error)?;
+                let rows = match self.batch_link(pm, rel, &target)? {
+                    // one query for every sibling parent (same rows, same
+                    // order: the order clause and the key tiebreaker)
+                    Some(link) => {
+                        let shape = format!(
+                            "many|{parent_model}|{rel}|{:?}",
+                            ListQuery {
+                                extra: None,
+                                ..joined.clone()
+                            }
+                        );
+                        let value = parent.row.get(&link.parent_field).cloned();
+                        sc.traced(Some(&shape));
+                        sc.batches
+                            .load(&shape, &link, &value.unwrap_or(Value::Null), |values| {
+                                let q = ListQuery {
+                                    extra: Some(link.condition(&values)),
+                                    ..joined.clone()
+                                };
+                                let (reader, target) = (&reader, &target);
+                                async move { reader.list(self.db_for(sc), target, &q).await }
+                            })
+                            .await
+                            .map_err(orm_error)?
+                    }
+                    None => reader
+                        .list(self.db_for(sc), &target, &joined)
+                        .await
+                        .map_err(orm_error)?,
+                };
                 let loaded = rows.len() as i64;
                 let rows: Vec<Row> = if first_or_last {
                     rows.into_iter()
@@ -1288,6 +1754,7 @@ impl Engine {
             row: narrow(row, &proj),
             eager: false,
             includes: HashMap::new(),
+            preload: None,
         };
         let mut out = if through_order.is_empty() || child_of(field, "edges").is_none() {
             let total = total_q().await?;
@@ -1384,6 +1851,7 @@ impl Engine {
         field: &Sel,
         sc: &ScopeCx,
     ) -> Result<Option<RowObj>, Error> {
+        sc.traced(None);
         let pm = self.model(model)?;
         let assoc = pm
             .associations
@@ -1407,10 +1875,67 @@ impl Engine {
             deleted: deleted_of(arg(args, "deleted")).unwrap_or_default(),
             ..Default::default()
         };
-        let rows = reader
-            .list(self.db_for(sc), &assoc.target, &q)
-            .await
-            .map_err(orm_error)?;
+        // JOINed by the root list's eager find
+        if let Some(pre) = parent.preload.as_ref().and_then(|p| p.0.get(rel)) {
+            let tm = self.model(&assoc.target)?;
+            let rows = reader
+                .after_find(tm, pre.iter().take(1).map(|(r, _)| r.clone()).collect())
+                .map_err(orm_error)?;
+            let proj = if field.name.is_empty() {
+                None
+            } else {
+                projection(tm, Some(field), &[])
+            };
+            let obj = rows.into_iter().next().map(|row| {
+                let preload = preload_of(pre, tm, &row);
+                RowObj {
+                    model: assoc.target.clone(),
+                    row: narrow(row, &proj),
+                    eager: true,
+                    includes: HashMap::new(),
+                    preload,
+                }
+            });
+            return obj
+                .map(|o| self.after_row(o, Event::Query, args, sc))
+                .transpose();
+        }
+        // a belongsTo target is unique by its key: batch the siblings' loads
+        let batch = match assoc.kind {
+            RelationshipKind::BelongsTo => self.batch_link(pm, rel, &assoc.target)?,
+            _ => None,
+        };
+        let rows = match batch {
+            Some(link) => {
+                let shape = format!(
+                    "single|{model}|{rel}|{:?}",
+                    ListQuery {
+                        extra: None,
+                        limit: None,
+                        ..q.clone()
+                    }
+                );
+                let value = parent.row.get(&link.parent_field).cloned();
+                let target = assoc.target.clone();
+                sc.traced(Some(&shape));
+                sc.batches
+                    .load(&shape, &link, &value.unwrap_or(Value::Null), |values| {
+                        let q = ListQuery {
+                            extra: Some(link.condition(&values)),
+                            limit: None,
+                            ..q.clone()
+                        };
+                        let (reader, target) = (&reader, &target);
+                        async move { reader.list(self.db_for(sc), target, &q).await }
+                    })
+                    .await
+                    .map_err(orm_error)?
+            }
+            None => reader
+                .list(self.db_for(sc), &assoc.target, &q)
+                .await
+                .map_err(orm_error)?,
+        };
         let proj = if field.name.is_empty() {
             None
         } else {
@@ -1421,10 +1946,25 @@ impl Engine {
             row: narrow(row, &proj),
             eager: parent.eager,
             includes: HashMap::new(),
+            preload: None,
         });
         // relationship.ts: `processAfter` with `Events.QUERY`
         obj.map(|o| self.after_row(o, Event::Query, args, sc))
             .transpose()
+    }
+
+    /// The batched form of `parent.rel`'s reads, when the target's reads
+    /// can be batched (no find hooks; not a belongsToMany).
+    fn batch_link(
+        &self,
+        parent: &Model,
+        rel: &str,
+        target: &str,
+    ) -> Result<Option<ormize::read::BatchLink>, Error> {
+        if !self.model(target)?.batchable_reads() {
+            return Ok(None);
+        }
+        Ok(self.reader().batch_link(parent, rel))
     }
 
     /// Run a class method (`row: None`) or an instance method on `row`.

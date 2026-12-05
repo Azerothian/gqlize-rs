@@ -1,15 +1,17 @@
-//! `OverlappingFieldsCanBeMergedRule`, ported from graphql-js 17.0.2.
-//!
-//! Fragment arguments do not exist here (the parser rejects them), so every
-//! spread of a known fragment `F` has the key `F()` and no variable map, and
-//! an unknown fragment's spreads share the key `""`, as in graphql-js.
+//! `OverlappingFieldsCanBeMergedRule`, ported from graphql-js 17.0.2,
+//! fragment arguments included: a spread of a known fragment `F` has the key
+//! `F(a: 1)` (its arguments, printed sorted) and a variable map (the values
+//! its fragment's variables take), which arguments are compared through; an
+//! unknown fragment's spreads share the key `""`.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use indexmap::IndexMap;
 
-use crate::gql::parser::{Argument, Field, FragmentSpread, Selection, SelectionSet};
+use crate::gql::parser::{
+    Argument, Field, FragmentSpread, ObjectField, Selection, SelectionSet, Value, ValueNode,
+};
 use crate::ir::TypeRef;
 
 use super::types::{is_leaf, is_object, own_fields, Sch, TDef};
@@ -26,10 +28,14 @@ struct FieldEntry<'a> {
 
 type FieldMap<'a> = IndexMap<&'a str, Vec<FieldEntry<'a>>>;
 
+/// The values a fragment's variables take (`varMap`).
+type VarMap = Option<Rc<HashMap<String, ValueNode>>>;
+
 #[derive(Clone)]
 struct Spread<'a> {
     key: String,
     node: &'a FragmentSpread,
+    var_map: VarMap,
 }
 
 struct Collected<'a> {
@@ -71,6 +77,9 @@ pub(super) struct Overlap<'a> {
     compared_fields_and_fragments: HashMap<(usize, String), bool>,
     /// `comparedFragmentPairs`.
     compared_fragments: HashMap<(String, String), bool>,
+    /// Errors reported as the conflicts are found (spreads of one fragment
+    /// with different arguments), before the conflicts themselves.
+    pub reported: Vec<(String, Vec<usize>)>,
 }
 
 fn ordered_has(map: &HashMap<(usize, String), bool>, a: usize, b: &str, weak: bool) -> bool {
@@ -80,7 +89,41 @@ fn ordered_has(map: &HashMap<(usize, String), bool>, a: usize, b: &str, weak: bo
     }
 }
 
-fn arguments_same(a: &[Argument], b: &[Argument]) -> bool {
+/// `replaceFragmentVariables`.
+fn replace(v: &ValueNode, vm: &VarMap) -> ValueNode {
+    let Some(vm) = vm else {
+        return v.clone();
+    };
+    match &v.value {
+        Value::Variable(n) => vm.get(&n.value).cloned().unwrap_or_else(|| v.clone()),
+        Value::List(items) => ValueNode {
+            value: Value::List(
+                items
+                    .iter()
+                    .map(|i| replace(i, &Some(vm.clone())))
+                    .collect(),
+            ),
+            pos: v.pos,
+        },
+        Value::Object(fields) => ValueNode {
+            value: Value::Object(
+                fields
+                    .iter()
+                    .map(|f| ObjectField {
+                        name: f.name.clone(),
+                        value: replace(&f.value, &Some(vm.clone())),
+                        pos: f.pos,
+                    })
+                    .collect(),
+            ),
+            pos: v.pos,
+        },
+        _ => v.clone(),
+    }
+}
+
+/// `sameArguments`.
+fn arguments_same(a: &[Argument], vm1: &VarMap, b: &[Argument], vm2: &VarMap) -> bool {
     if a.is_empty() {
         return b.is_empty();
     }
@@ -90,7 +133,7 @@ fn arguments_same(a: &[Argument], b: &[Argument]) -> bool {
     a.iter().all(
         |a1| match b.iter().rev().find(|b1| b1.name.value == a1.name.value) {
             None => false,
-            Some(b1) => same_value(&a1.value, &b1.value),
+            Some(b1) => same_value(&replace(&a1.value, vm1), &replace(&b1.value, vm2)),
         },
     )
 }
@@ -121,7 +164,7 @@ impl<'a> Overlap<'a> {
         set: &'a SelectionSet,
     ) -> Vec<Conflict<'a>> {
         let mut conflicts = Vec::new();
-        let c = self.fields_and_spreads(cx, parent, set);
+        let c = self.fields_and_spreads(cx, parent, set, &None);
         self.collect_within(cx, &mut conflicts, &c.fields);
         let spreads = &c.spreads;
         for i in 0..spreads.len() {
@@ -138,13 +181,14 @@ impl<'a> Overlap<'a> {
         cx: &Ctx<'a>,
         parent: Option<&'a TDef>,
         set: &'a SelectionSet,
+        var_map: &VarMap,
     ) -> Rc<Collected<'a>> {
         if let Some(c) = self.cache.get(&(set as *const _)) {
             return c.clone();
         }
         let mut fields = FieldMap::new();
         let mut spreads: IndexMap<String, Spread<'a>> = IndexMap::new();
-        collect(cx, parent, set, &mut fields, &mut spreads);
+        collect(cx, parent, set, &mut fields, &mut spreads, var_map);
         let c = Rc::new(Collected {
             id: self.next_id,
             fields,
@@ -155,13 +199,18 @@ impl<'a> Overlap<'a> {
         c
     }
 
-    fn referenced(&mut self, cx: &Ctx<'a>, name: &str) -> Option<Rc<Collected<'a>>> {
+    fn referenced(
+        &mut self,
+        cx: &Ctx<'a>,
+        name: &str,
+        var_map: &VarMap,
+    ) -> Option<Rc<Collected<'a>>> {
         let fragment = cx.fragment(name)?;
         if let Some(c) = self.cache.get(&(&fragment.selection_set as *const _)) {
             return Some(c.clone());
         }
         let ty = cx.sch.get(&fragment.type_condition.value);
-        Some(self.fields_and_spreads(cx, ty, &fragment.selection_set))
+        Some(self.fields_and_spreads(cx, ty, &fragment.selection_set, var_map))
     }
 
     fn collect_within(
@@ -174,9 +223,15 @@ impl<'a> Overlap<'a> {
             if list.len() > 1 {
                 for i in 0..list.len() {
                     for j in i + 1..list.len() {
-                        if let Some(c) =
-                            self.find_conflict(cx, false, response_name, &list[i], &list[j])
-                        {
+                        if let Some(c) = self.find_conflict(
+                            cx,
+                            false,
+                            response_name,
+                            &list[i],
+                            &None,
+                            &list[j],
+                            &None,
+                        ) {
                             conflicts.push(c);
                         }
                     }
@@ -203,13 +258,21 @@ impl<'a> Overlap<'a> {
         }
         self.compared_fields_and_fragments
             .insert((c1.id, spread.key.clone()), exclusive);
-        let Some(c2) = self.referenced(cx, &spread.node.name.value) else {
+        let Some(c2) = self.referenced(cx, &spread.node.name.value, &spread.var_map) else {
             return;
         };
         if c1.id == c2.id {
             return;
         }
-        self.collect_between(cx, conflicts, exclusive, &c1.fields, &c2.fields);
+        self.collect_between(
+            cx,
+            conflicts,
+            exclusive,
+            &c1.fields,
+            &None,
+            &c2.fields,
+            &spread.var_map,
+        );
         for s in &c2.spreads {
             self.between_fields_and_fragment(cx, conflicts, exclusive, c1, s);
         }
@@ -224,6 +287,23 @@ impl<'a> Overlap<'a> {
         s2: &Spread<'a>,
     ) {
         if s1.key == s2.key {
+            return;
+        }
+        if s1.node.name.value == s2.node.name.value
+            && !arguments_same(
+                &s1.node.arguments,
+                &s1.var_map,
+                &s2.node.arguments,
+                &s2.var_map,
+            )
+        {
+            self.reported.push((
+                format!(
+                    "Spreads \"{}\" conflict because {} and {} have different fragment arguments.",
+                    s1.node.name.value, s1.key, s2.key
+                ),
+                vec![s1.node.pos, s2.node.pos],
+            ));
             return;
         }
         let pair = if s1.key < s2.key {
@@ -242,12 +322,20 @@ impl<'a> Overlap<'a> {
             return;
         }
         let (Some(c1), Some(c2)) = (
-            self.referenced(cx, &s1.node.name.value),
-            self.referenced(cx, &s2.node.name.value),
+            self.referenced(cx, &s1.node.name.value, &s1.var_map),
+            self.referenced(cx, &s2.node.name.value, &s2.var_map),
         ) else {
             return;
         };
-        self.collect_between(cx, conflicts, exclusive, &c1.fields, &c2.fields);
+        self.collect_between(
+            cx,
+            conflicts,
+            exclusive,
+            &c1.fields,
+            &s1.var_map,
+            &c2.fields,
+            &s2.var_map,
+        );
         for r2 in &c2.spreads {
             self.between_fragments(cx, conflicts, exclusive, s1, r2);
         }
@@ -263,13 +351,23 @@ impl<'a> Overlap<'a> {
         exclusive: bool,
         p1: Option<&'a TDef>,
         set1: &'a SelectionSet,
+        vm1: &VarMap,
         p2: Option<&'a TDef>,
         set2: &'a SelectionSet,
+        vm2: &VarMap,
     ) -> Vec<Conflict<'a>> {
         let mut conflicts = Vec::new();
-        let c1 = self.fields_and_spreads(cx, p1, set1);
-        let c2 = self.fields_and_spreads(cx, p2, set2);
-        self.collect_between(cx, &mut conflicts, exclusive, &c1.fields, &c2.fields);
+        let c1 = self.fields_and_spreads(cx, p1, set1, vm1);
+        let c2 = self.fields_and_spreads(cx, p2, set2, vm2);
+        self.collect_between(
+            cx,
+            &mut conflicts,
+            exclusive,
+            &c1.fields,
+            vm1,
+            &c2.fields,
+            vm2,
+        );
         for s2 in &c2.spreads {
             self.between_fields_and_fragment(cx, &mut conflicts, exclusive, &c1, s2);
         }
@@ -284,19 +382,24 @@ impl<'a> Overlap<'a> {
         conflicts
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn collect_between(
         &mut self,
         cx: &Ctx<'a>,
         conflicts: &mut Vec<Conflict<'a>>,
         exclusive: bool,
         f1: &FieldMap<'a>,
+        vm1: &VarMap,
         f2: &FieldMap<'a>,
+        vm2: &VarMap,
     ) {
         for (response_name, list1) in f1 {
             if let Some(list2) = f2.get(response_name) {
                 for a in list1 {
                     for b in list2 {
-                        if let Some(c) = self.find_conflict(cx, exclusive, response_name, a, b) {
+                        if let Some(c) =
+                            self.find_conflict(cx, exclusive, response_name, a, vm1, b, vm2)
+                        {
                             conflicts.push(c);
                         }
                     }
@@ -305,13 +408,16 @@ impl<'a> Overlap<'a> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn find_conflict(
         &mut self,
         cx: &Ctx<'a>,
         parent_exclusive: bool,
         response_name: &str,
         f1: &FieldEntry<'a>,
+        vm1: &VarMap,
         f2: &FieldEntry<'a>,
+        vm2: &VarMap,
     ) -> Option<Conflict<'a>> {
         let (n1, n2) = (f1.node, f2.node);
         let exclusive = parent_exclusive
@@ -334,7 +440,7 @@ impl<'a> Overlap<'a> {
                     n1.name.value, n2.name.value
                 ));
             }
-            if !arguments_same(&n1.arguments, &n2.arguments) {
+            if !arguments_same(&n1.arguments, vm1, &n2.arguments, vm2) {
                 return conflict("they have differing arguments".into());
             }
         }
@@ -342,7 +448,7 @@ impl<'a> Overlap<'a> {
         let stream2 = n2.directives.iter().find(|d| d.name.value == "stream");
         match (stream1, stream2) {
             (None, None) => {}
-            (Some(s1), Some(s2)) if arguments_same(&s1.arguments, &s2.arguments) => {
+            (Some(s1), Some(s2)) if arguments_same(&s1.arguments, vm1, &s2.arguments, vm2) => {
                 return conflict(
                     "they have overlapping stream directives. See https://github.com/graphql/defer-stream-wg/discussions/100"
                         .into(),
@@ -364,8 +470,10 @@ impl<'a> Overlap<'a> {
                 exclusive,
                 named(f1.def_ty),
                 s1,
+                vm1,
                 named(f2.def_ty),
                 s2,
+                vm2,
             );
             if !sub.is_empty() {
                 let mut fields1 = vec![n1];
@@ -395,6 +503,7 @@ fn collect<'a>(
     set: &'a SelectionSet,
     fields: &mut FieldMap<'a>,
     spreads: &mut IndexMap<String, Spread<'a>>,
+    var_map: &VarMap,
 ) {
     for selection in &set.selections {
         match selection {
@@ -413,20 +522,48 @@ fn collect<'a>(
                     });
             }
             Selection::FragmentSpread(s) => {
-                let key = if cx.fragment(&s.name.value).is_some() {
-                    format!("{}()", s.name.value)
-                } else {
-                    String::new()
-                };
-                spreads.insert(key.clone(), Spread { key, node: s });
+                let spread = fragment_spread(cx, s, var_map);
+                spreads.insert(spread.key.clone(), spread);
             }
             Selection::InlineFragment(i) => {
                 let ty = match &i.type_condition {
                     Some(tc) => cx.sch.get(&tc.value),
                     None => parent,
                 };
-                collect(cx, ty, &i.selection_set, fields, spreads);
+                collect(cx, ty, &i.selection_set, fields, spreads, var_map);
             }
         }
+    }
+}
+
+/// `getFragmentSpread`: the spread's key (its fragment's name and the
+/// arguments given, printed sorted, with no separator between them) and the
+/// values its fragment's variables take (an argument, through the enclosing
+/// spread's map, else the variable's default).
+fn fragment_spread<'a>(cx: &Ctx<'a>, s: &'a FragmentSpread, var_map: &VarMap) -> Spread<'a> {
+    let mut key = String::new();
+    let mut map: HashMap<String, ValueNode> = HashMap::new();
+    if let Some(fragment) = cx.fragment(&s.name.value) {
+        key.push_str(&s.name.value);
+        key.push('(');
+        for v in &fragment.variables {
+            let name = &v.variable.value;
+            let arg = s.arguments.iter().rev().find(|a| &a.name.value == name);
+            if let Some(a) = arg {
+                key.push_str(&format!(
+                    "{name}: {}",
+                    crate::gql::print_value(&super::values::sort_value(&a.value))
+                ));
+                map.insert(name.clone(), replace(&a.value, var_map));
+            } else if let Some(d) = &v.default {
+                map.insert(name.clone(), d.clone());
+            }
+        }
+        key.push(')');
+    }
+    Spread {
+        key,
+        node: s,
+        var_map: (!map.is_empty()).then(|| Rc::new(map)),
     }
 }

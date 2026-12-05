@@ -1,0 +1,2795 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Author(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [AuthorOrderBy]\n    where: GQLTQueryAuthorWhere\n    include: [GQLTAuthorIncludeObject]\n  ): AuthorList\n  Book(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [BookOrderBy]\n    where: GQLTQueryBookWhere\n    include: [GQLTBookIncludeObject]\n  ): BookList\n  Profile(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [ProfileOrderBy]\n    where: GQLTQueryProfileWhere\n  ): ProfileList\n}\n\ntype AuthorList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Author\"\"\"\n  edges: [AuthorEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Author edge\"\"\"\ntype AuthorEdge {\n  node: Author\n  cursor: String!\n}\n\ntype Author implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  name: String!\n  books(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [BookOrderBy]\n    where: GQLTQueryBookWhere\n    include: [GQLTBookIncludeObject]\n  ): BookHasManyBooksList\n  profile(\n    \"\"\"\n    When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n  ): Profile\n}\n\ntype BookHasManyBooksList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for BookHasManyBooks\"\"\"\n  edges: [BookHasManyBooksEdge!]!\n}\n\n\"\"\"BookHasManyBooks edge\"\"\"\ntype BookHasManyBooksEdge {\n  node: Book\n  cursor: String!\n}\n\ntype Book implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  title: String!\n  year: Int!\n\n  \"\"\"The ID of an object\"\"\"\n  authorId: ID\n  author(\n    \"\"\"\n    When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n  ): Author\n}\n\nenum BookOrderBy {\n  idASC\n  idDESC\n  titleASC\n  titleDESC\n  yearASC\n  yearDESC\n  authorIdASC\n  authorIdDESC\n}\n\ninput GQLTQueryBookWhere {\n  id: GQLTQueryBookWhereid\n  title: GQLTQueryBookWheretitle\n  year: GQLTQueryBookWhereyear\n  authorId: GQLTQueryBookWhereauthorId\n  or: [GQLTQueryBookWhere]\n  and: [GQLTQueryBookWhere]\n}\n\ninput GQLTQueryBookWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryBookWheretitle {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryBookWhereyear {\n  eq: Int\n  ne: Int\n  gt: Int\n  gte: Int\n  lte: Int\n  lt: Int\n  not: Int\n  is: Int\n  like: Int\n  notLike: Int\n  iLike: Int\n  notILike: Int\n  startsWith: Int\n  endsWith: Int\n  substring: Int\n  in: [Int]\n  notIn: [Int]\n  contains: [Int]\n  contained: [Int]\n  between: [Int]\n  notBetween: [Int]\n  overlap: [Int]\n  adjacent: [Int]\n  strictLeft: [Int]\n  strictRight: [Int]\n  noExtendRight: [Int]\n  noExtendLeft: [Int]\n}\n\ninput GQLTQueryBookWhereauthorId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTBookIncludeObject {\n  author: GQLTBookIncludeauthorObject\n}\n\ninput GQLTBookIncludeauthorObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryAuthorWhere\n  orderBy: [AuthorOrderBy]\n  include: [GQLTAuthorIncludeObject]\n}\n\ninput GQLTQueryAuthorWhere {\n  id: GQLTQueryAuthorWhereid\n  name: GQLTQueryAuthorWherename\n  or: [GQLTQueryAuthorWhere]\n  and: [GQLTQueryAuthorWhere]\n}\n\ninput GQLTQueryAuthorWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryAuthorWherename {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\nenum AuthorOrderBy {\n  idASC\n  idDESC\n  nameASC\n  nameDESC\n}\n\ninput GQLTAuthorIncludeObject {\n  books: GQLTAuthorIncludebooksObject\n  profile: GQLTAuthorIncludeprofileObject\n}\n\ninput GQLTAuthorIncludebooksObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryBookWhere\n  orderBy: [BookOrderBy]\n  include: [GQLTBookIncludeObject]\n}\n\ninput GQLTAuthorIncludeprofileObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryProfileWhere\n  orderBy: [ProfileOrderBy]\n}\n\ninput GQLTQueryProfileWhere {\n  id: GQLTQueryProfileWhereid\n  bio: GQLTQueryProfileWherebio\n  authorId: GQLTQueryProfileWhereauthorId\n  or: [GQLTQueryProfileWhere]\n  and: [GQLTQueryProfileWhere]\n}\n\ninput GQLTQueryProfileWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryProfileWherebio {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryProfileWhereauthorId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\nenum ProfileOrderBy {\n  idASC\n  idDESC\n  bioASC\n  bioDESC\n  authorIdASC\n  authorIdDESC\n}\n\ntype Profile implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  bio: String!\n\n  \"\"\"The ID of an object\"\"\"\n  authorId: ID\n}\n\ntype BookList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Book\"\"\"\n  edges: [BookEdge!]!\n}\n\n\"\"\"Book edge\"\"\"\ntype BookEdge {\n  node: Book\n  cursor: String!\n}\n\ntype ProfileList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Profile\"\"\"\n  edges: [ProfileEdge!]!\n}\n\n\"\"\"Profile edge\"\"\"\ntype ProfileEdge {\n  node: Profile\n  cursor: String!\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Author(\n    \"\"\"This will create a new element for Author\"\"\"\n    create: [AuthorRequiredInput]\n\n    \"\"\"This will update a new element for Author\"\"\"\n    update: [AuthorUpdateInput]\n\n    \"\"\"\n    This will find elements for Author and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [AuthorSelectInput]\n\n    \"\"\"This will delete a new element for Author\"\"\"\n    delete: [GQLTQueryAuthorWhere]\n  ): [Author]\n  Book(\n    \"\"\"This will create a new element for Book\"\"\"\n    create: [BookRequiredInput]\n\n    \"\"\"This will update a new element for Book\"\"\"\n    update: [BookUpdateInput]\n\n    \"\"\"\n    This will find elements for Book and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [BookSelectInput]\n\n    \"\"\"This will delete a new element for Book\"\"\"\n    delete: [GQLTQueryBookWhere]\n  ): [Book]\n  Profile(\n    \"\"\"This will create a new element for Profile\"\"\"\n    create: [ProfileRequiredInput]\n\n    \"\"\"This will update a new element for Profile\"\"\"\n    update: [ProfileUpdateInput]\n\n    \"\"\"\n    This will find elements for Profile and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [ProfileSelectInput]\n\n    \"\"\"This will delete a new element for Profile\"\"\"\n    delete: [GQLTQueryProfileWhere]\n  ): [Profile]\n}\n\n\"\"\"\"\"\"\ninput AuthorRequiredInput {\n  name: String!\n\n  \"\"\"This is the mutation object for AuthorBooksHasMany\"\"\"\n  books: AuthorBooksHasManyInput\n\n  \"\"\"This is the mutation object for AuthorProfileHasOne\"\"\"\n  profile: AuthorProfileHasOneInput\n}\n\n\"\"\"\"\"\"\ninput AuthorBooksHasManyInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Author\n  \"\"\"\n  create: [BookRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Author\n  \"\"\"\n  update: [AuthorBooksUpdate]\n\n  \"\"\"\n  This will add any matching elements with a relationship to the current Author\n  \"\"\"\n  add: [GQLTQueryBookWhere]\n\n  \"\"\"\n  This will replace the entire books set with the matching existing elements\n  \"\"\"\n  set: [GQLTQueryBookWhere]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Author\n  \"\"\"\n  remove: [GQLTQueryBookWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Author\n  \"\"\"\n  delete: [GQLTQueryBookWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Author\n  \"\"\"\n  restore: [GQLTQueryBookWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [AuthorBooksSelect]\n}\n\n\"\"\"\"\"\"\ninput BookRequiredInput {\n  title: String!\n  year: Int!\n\n  \"\"\"This a primary key for Book\"\"\"\n  authorId: ID\n\n  \"\"\"This is the mutation object for BookAuthorBelongsTo\"\"\"\n  author: BookAuthorBelongsToInput\n}\n\n\"\"\"\"\"\"\ninput BookAuthorBelongsToInput {\n  \"\"\"This will create a new element with a relationship to the current Book\"\"\"\n  create: AuthorRequiredInput\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Book\n  \"\"\"\n  update: BookAuthorUpdate\n\n  \"\"\"This will associate an existing matching element with the current Book\"\"\"\n  set: GQLTQueryAuthorWhere\n\n  \"\"\"When true, this will disassociate the current author from the Book\"\"\"\n  remove: Boolean\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Book\n  \"\"\"\n  delete: GQLTQueryAuthorWhere\n\n  \"\"\"This will restore the soft-deleted author related to the current Book\"\"\"\n  restore: GQLTQueryAuthorWhere\n\n  \"\"\"\n  This will find the matching related author and run relationship mutations on it without modifying the element itself\n  \"\"\"\n  select: BookAuthorSelect\n}\n\n\"\"\"\"\"\"\ninput BookAuthorUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryAuthorWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: AuthorOptionalInput\n}\n\n\"\"\"\"\"\"\ninput AuthorOptionalInput {\n  name: String\n\n  \"\"\"This is the mutation object for AuthorBooksHasMany\"\"\"\n  books: AuthorBooksHasManyInput\n\n  \"\"\"This is the mutation object for AuthorProfileHasOne\"\"\"\n  profile: AuthorProfileHasOneInput\n}\n\n\"\"\"\"\"\"\ninput AuthorProfileHasOneInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Author\n  \"\"\"\n  create: ProfileRequiredInput\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Author\n  \"\"\"\n  update: AuthorProfileUpdate\n\n  \"\"\"\n  This will associate an existing matching element with the current Author\n  \"\"\"\n  set: GQLTQueryProfileWhere\n\n  \"\"\"When true, this will disassociate the current profile from the Author\"\"\"\n  remove: Boolean\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Author\n  \"\"\"\n  delete: GQLTQueryProfileWhere\n\n  \"\"\"\n  This will restore the soft-deleted profile related to the current Author\n  \"\"\"\n  restore: GQLTQueryProfileWhere\n\n  \"\"\"\n  This will find the matching related profile and run relationship mutations on it without modifying the element itself\n  \"\"\"\n  select: AuthorProfileSelect\n}\n\n\"\"\"\"\"\"\ninput ProfileRequiredInput {\n  bio: String!\n\n  \"\"\"This a primary key for Profile\"\"\"\n  authorId: ID\n}\n\n\"\"\"\"\"\"\ninput AuthorProfileUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryProfileWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: ProfileOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProfileOptionalInput {\n  bio: String\n\n  \"\"\"This a primary key for Profile\"\"\"\n  authorId: ID\n}\n\n\"\"\"\"\"\"\ninput AuthorProfileSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryProfileWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ProfileOptionalInput\n}\n\n\"\"\"\"\"\"\ninput BookAuthorSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryAuthorWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: AuthorOptionalInput\n}\n\n\"\"\"\"\"\"\ninput AuthorBooksUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryBookWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: BookOptionalInput\n}\n\n\"\"\"\"\"\"\ninput BookOptionalInput {\n  title: String\n  year: Int\n\n  \"\"\"This a primary key for Book\"\"\"\n  authorId: ID\n\n  \"\"\"This is the mutation object for BookAuthorBelongsTo\"\"\"\n  author: BookAuthorBelongsToInput\n}\n\n\"\"\"\"\"\"\ninput AuthorBooksSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryBookWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: BookOptionalInput\n}\n\n\"\"\"\"\"\"\ninput AuthorUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryAuthorWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: AuthorOptionalInput\n}\n\n\"\"\"\"\"\"\ninput AuthorSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryAuthorWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: AuthorOptionalInput\n}\n\n\"\"\"\"\"\"\ninput BookUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryBookWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: BookOptionalInput\n}\n\n\"\"\"\"\"\"\ninput BookSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryBookWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: BookOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProfileUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryProfileWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: ProfileOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProfileSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryProfileWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ProfileOptionalInput\n}",
+  "artifact": {
+    "formatVersion": 2,
+    "fingerprint": {
+      "formatVersion": 1,
+      "gqlizeVersion": "6.0.0",
+      "graphqlVersion": "17.0.2",
+      "adapters": "af26ba1c5eb9b04fc21ca57945dd9c9d9616d26fe1b57cbefb260da53a61e7b5",
+      "models": "12f97b5758096b7337028be27e3352b354e991e8a68d0b98f9e8cae100f915e0",
+      "permissionProfile": null,
+      "idProfile": null,
+      "cursorProfile": null,
+      "optionsShape": "503c51bc7fc8de1971090cc1ea8dd3ea67a41a1b4dbf661d106c8ae5a1f1b796"
+    },
+    "query": "RootQuery",
+    "mutation": "Mutation",
+    "types": [
+      {
+        "kind": "object",
+        "name": "RootQuery",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Node",
+            "description": "Fetches an object given its ID",
+            "args": [
+              {
+                "name": "id",
+                "type": "ID!",
+                "description": "The ID of an object"
+              }
+            ],
+            "binding": {
+              "kind": "nodeField"
+            }
+          },
+          {
+            "name": "models",
+            "type": "QueryModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "QueryModels",
+        "fields": [
+          {
+            "name": "Author",
+            "type": "AuthorList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[AuthorOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryAuthorWhere"
+              },
+              {
+                "name": "include",
+                "type": "[GQLTAuthorIncludeObject]"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Author",
+              "targetDefName": "Author",
+              "data": {
+                "source": "findAll",
+                "defName": "Author"
+              }
+            }
+          },
+          {
+            "name": "Book",
+            "type": "BookList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[BookOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryBookWhere"
+              },
+              {
+                "name": "include",
+                "type": "[GQLTBookIncludeObject]"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Book",
+              "targetDefName": "Book",
+              "data": {
+                "source": "findAll",
+                "defName": "Book"
+              }
+            }
+          },
+          {
+            "name": "Profile",
+            "type": "ProfileList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[ProfileOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryProfileWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Profile",
+              "targetDefName": "Profile",
+              "data": {
+                "source": "findAll",
+                "defName": "Profile"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "AuthorList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[AuthorEdge!]!",
+            "description": "List of edges for Author"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "PageInfo",
+        "fields": [
+          {
+            "name": "hasNextPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "hasPreviousPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "startCursor",
+            "type": "String"
+          },
+          {
+            "name": "endCursor",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "AuthorEdge",
+        "description": "Author edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Author"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Author",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Author",
+              "fieldName": "id",
+              "typeName": "Author",
+              "nullable": false
+            }
+          },
+          {
+            "name": "name",
+            "type": "String!"
+          },
+          {
+            "name": "books",
+            "type": "BookHasManyBooksList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[BookOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryBookWhere"
+              },
+              {
+                "name": "include",
+                "type": "[GQLTBookIncludeObject]"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "BookHasManyBooks",
+              "targetDefName": "Book",
+              "data": {
+                "source": "manyRelationship",
+                "defName": "Book",
+                "parentDefName": "Author",
+                "relName": "books"
+              }
+            }
+          },
+          {
+            "name": "profile",
+            "type": "Profile",
+            "args": [
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              }
+            ],
+            "binding": {
+              "kind": "singleRelationship",
+              "defName": "Author",
+              "relName": "profile",
+              "targetDefName": "Profile"
+            }
+          }
+        ],
+        "model": {
+          "defName": "Author"
+        }
+      },
+      {
+        "kind": "object",
+        "name": "BookHasManyBooksList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[BookHasManyBooksEdge!]!",
+            "description": "List of edges for BookHasManyBooks"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "BookHasManyBooksEdge",
+        "description": "BookHasManyBooks edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Book"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Book",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Book",
+              "fieldName": "id",
+              "typeName": "Book",
+              "nullable": false
+            }
+          },
+          {
+            "name": "title",
+            "type": "String!"
+          },
+          {
+            "name": "year",
+            "type": "Int!"
+          },
+          {
+            "name": "authorId",
+            "type": "ID",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Book",
+              "fieldName": "authorId",
+              "typeName": "Author",
+              "nullable": true
+            }
+          },
+          {
+            "name": "author",
+            "type": "Author",
+            "args": [
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              }
+            ],
+            "binding": {
+              "kind": "singleRelationship",
+              "defName": "Book",
+              "relName": "author",
+              "targetDefName": "Author"
+            }
+          }
+        ],
+        "model": {
+          "defName": "Book"
+        }
+      },
+      {
+        "kind": "enum",
+        "name": "BookOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "titleASC",
+            "value": [
+              "title",
+              "ASC"
+            ]
+          },
+          {
+            "name": "titleDESC",
+            "value": [
+              "title",
+              "DESC"
+            ]
+          },
+          {
+            "name": "yearASC",
+            "value": [
+              "year",
+              "ASC"
+            ]
+          },
+          {
+            "name": "yearDESC",
+            "value": [
+              "year",
+              "DESC"
+            ]
+          },
+          {
+            "name": "authorIdASC",
+            "value": [
+              "authorId",
+              "ASC"
+            ]
+          },
+          {
+            "name": "authorIdDESC",
+            "value": [
+              "authorId",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryBookWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryBookWhereid"
+          },
+          {
+            "name": "title",
+            "type": "GQLTQueryBookWheretitle"
+          },
+          {
+            "name": "year",
+            "type": "GQLTQueryBookWhereyear"
+          },
+          {
+            "name": "authorId",
+            "type": "GQLTQueryBookWhereauthorId"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryBookWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryBookWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryBookWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryBookWheretitle",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryBookWhereyear",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "Int"
+          },
+          {
+            "name": "ne",
+            "type": "Int"
+          },
+          {
+            "name": "gt",
+            "type": "Int"
+          },
+          {
+            "name": "gte",
+            "type": "Int"
+          },
+          {
+            "name": "lte",
+            "type": "Int"
+          },
+          {
+            "name": "lt",
+            "type": "Int"
+          },
+          {
+            "name": "not",
+            "type": "Int"
+          },
+          {
+            "name": "is",
+            "type": "Int"
+          },
+          {
+            "name": "like",
+            "type": "Int"
+          },
+          {
+            "name": "notLike",
+            "type": "Int"
+          },
+          {
+            "name": "iLike",
+            "type": "Int"
+          },
+          {
+            "name": "notILike",
+            "type": "Int"
+          },
+          {
+            "name": "startsWith",
+            "type": "Int"
+          },
+          {
+            "name": "endsWith",
+            "type": "Int"
+          },
+          {
+            "name": "substring",
+            "type": "Int"
+          },
+          {
+            "name": "in",
+            "type": "[Int]"
+          },
+          {
+            "name": "notIn",
+            "type": "[Int]"
+          },
+          {
+            "name": "contains",
+            "type": "[Int]"
+          },
+          {
+            "name": "contained",
+            "type": "[Int]"
+          },
+          {
+            "name": "between",
+            "type": "[Int]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[Int]"
+          },
+          {
+            "name": "overlap",
+            "type": "[Int]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[Int]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[Int]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[Int]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[Int]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[Int]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryBookWhereauthorId",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTBookIncludeObject",
+        "fields": [
+          {
+            "name": "author",
+            "type": "GQLTBookIncludeauthorObject"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTBookIncludeauthorObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryAuthorWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[AuthorOrderBy]"
+          },
+          {
+            "name": "include",
+            "type": "[GQLTAuthorIncludeObject]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryAuthorWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryAuthorWhereid"
+          },
+          {
+            "name": "name",
+            "type": "GQLTQueryAuthorWherename"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryAuthorWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryAuthorWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryAuthorWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryAuthorWherename",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "enum",
+        "name": "AuthorOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "nameASC",
+            "value": [
+              "name",
+              "ASC"
+            ]
+          },
+          {
+            "name": "nameDESC",
+            "value": [
+              "name",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTAuthorIncludeObject",
+        "fields": [
+          {
+            "name": "books",
+            "type": "GQLTAuthorIncludebooksObject"
+          },
+          {
+            "name": "profile",
+            "type": "GQLTAuthorIncludeprofileObject"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTAuthorIncludebooksObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryBookWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[BookOrderBy]"
+          },
+          {
+            "name": "include",
+            "type": "[GQLTBookIncludeObject]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTAuthorIncludeprofileObject",
+        "fields": [
+          {
+            "name": "required",
+            "type": "Boolean"
+          },
+          {
+            "name": "separate",
+            "type": "Boolean"
+          },
+          {
+            "name": "where",
+            "type": "GQLTQueryProfileWhere"
+          },
+          {
+            "name": "orderBy",
+            "type": "[ProfileOrderBy]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProfileWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryProfileWhereid"
+          },
+          {
+            "name": "bio",
+            "type": "GQLTQueryProfileWherebio"
+          },
+          {
+            "name": "authorId",
+            "type": "GQLTQueryProfileWhereauthorId"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryProfileWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryProfileWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProfileWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProfileWherebio",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryProfileWhereauthorId",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "enum",
+        "name": "ProfileOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "bioASC",
+            "value": [
+              "bio",
+              "ASC"
+            ]
+          },
+          {
+            "name": "bioDESC",
+            "value": [
+              "bio",
+              "DESC"
+            ]
+          },
+          {
+            "name": "authorIdASC",
+            "value": [
+              "authorId",
+              "ASC"
+            ]
+          },
+          {
+            "name": "authorIdDESC",
+            "value": [
+              "authorId",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Profile",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Profile",
+              "fieldName": "id",
+              "typeName": "Profile",
+              "nullable": false
+            }
+          },
+          {
+            "name": "bio",
+            "type": "String!"
+          },
+          {
+            "name": "authorId",
+            "type": "ID",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Profile",
+              "fieldName": "authorId",
+              "typeName": "Author",
+              "nullable": true
+            }
+          }
+        ],
+        "model": {
+          "defName": "Profile"
+        }
+      },
+      {
+        "kind": "object",
+        "name": "BookList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[BookEdge!]!",
+            "description": "List of edges for Book"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "BookEdge",
+        "description": "Book edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Book"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ProfileList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[ProfileEdge!]!",
+            "description": "List of edges for Profile"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "ProfileEdge",
+        "description": "Profile edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Profile"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Mutation",
+        "fields": [
+          {
+            "name": "models",
+            "type": "MutationModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "MutationModels",
+        "fields": [
+          {
+            "name": "Author",
+            "type": "[Author]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[AuthorRequiredInput]",
+                "description": "This will create a new element for Author"
+              },
+              {
+                "name": "update",
+                "type": "[AuthorUpdateInput]",
+                "description": "This will update a new element for Author"
+              },
+              {
+                "name": "select",
+                "type": "[AuthorSelectInput]",
+                "description": "This will find elements for Author and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryAuthorWhere]",
+                "description": "This will delete a new element for Author"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Author"
+            }
+          },
+          {
+            "name": "Book",
+            "type": "[Book]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[BookRequiredInput]",
+                "description": "This will create a new element for Book"
+              },
+              {
+                "name": "update",
+                "type": "[BookUpdateInput]",
+                "description": "This will update a new element for Book"
+              },
+              {
+                "name": "select",
+                "type": "[BookSelectInput]",
+                "description": "This will find elements for Book and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryBookWhere]",
+                "description": "This will delete a new element for Book"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Book"
+            }
+          },
+          {
+            "name": "Profile",
+            "type": "[Profile]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[ProfileRequiredInput]",
+                "description": "This will create a new element for Profile"
+              },
+              {
+                "name": "update",
+                "type": "[ProfileUpdateInput]",
+                "description": "This will update a new element for Profile"
+              },
+              {
+                "name": "select",
+                "type": "[ProfileSelectInput]",
+                "description": "This will find elements for Profile and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryProfileWhere]",
+                "description": "This will delete a new element for Profile"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Profile"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "name",
+            "type": "String!"
+          },
+          {
+            "name": "books",
+            "type": "AuthorBooksHasManyInput",
+            "description": "This is the mutation object for AuthorBooksHasMany"
+          },
+          {
+            "name": "profile",
+            "type": "AuthorProfileHasOneInput",
+            "description": "This is the mutation object for AuthorProfileHasOne"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorBooksHasManyInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "[BookRequiredInput]",
+            "description": "This will create a new element with a relationship to the current Author"
+          },
+          {
+            "name": "update",
+            "type": "[AuthorBooksUpdate]",
+            "description": "This will update any matching elements that have a relationship to the current Author"
+          },
+          {
+            "name": "add",
+            "type": "[GQLTQueryBookWhere]",
+            "description": "This will add any matching elements with a relationship to the current Author"
+          },
+          {
+            "name": "set",
+            "type": "[GQLTQueryBookWhere]",
+            "description": "This will replace the entire books set with the matching existing elements"
+          },
+          {
+            "name": "remove",
+            "type": "[GQLTQueryBookWhere]",
+            "description": "This will remove the relationship from any matching elements from the current Author"
+          },
+          {
+            "name": "delete",
+            "type": "[GQLTQueryBookWhere]",
+            "description": "This will delete any matching elements that have a relationship with the current Author"
+          },
+          {
+            "name": "restore",
+            "type": "[GQLTQueryBookWhere]",
+            "description": "This will restore any soft-deleted matching elements related to the current Author"
+          },
+          {
+            "name": "select",
+            "type": "[AuthorBooksSelect]",
+            "description": "This will find matching related elements and run relationship mutations on them without modifying the elements themselves"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "title",
+            "type": "String!"
+          },
+          {
+            "name": "year",
+            "type": "Int!"
+          },
+          {
+            "name": "authorId",
+            "type": "ID",
+            "description": "This a primary key for Book"
+          },
+          {
+            "name": "author",
+            "type": "BookAuthorBelongsToInput",
+            "description": "This is the mutation object for BookAuthorBelongsTo"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookAuthorBelongsToInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "AuthorRequiredInput",
+            "description": "This will create a new element with a relationship to the current Book"
+          },
+          {
+            "name": "update",
+            "type": "BookAuthorUpdate",
+            "description": "This will update any matching elements that have a relationship to the current Book"
+          },
+          {
+            "name": "set",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "This will associate an existing matching element with the current Book"
+          },
+          {
+            "name": "remove",
+            "type": "Boolean",
+            "description": "When true, this will disassociate the current author from the Book"
+          },
+          {
+            "name": "delete",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "This will delete any matching elements that have a relationship with the current Book"
+          },
+          {
+            "name": "restore",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "This will restore the soft-deleted author related to the current Book"
+          },
+          {
+            "name": "select",
+            "type": "BookAuthorSelect",
+            "description": "This will find the matching related author and run relationship mutations on it without modifying the element itself"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookAuthorUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "AuthorOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "name",
+            "type": "String"
+          },
+          {
+            "name": "books",
+            "type": "AuthorBooksHasManyInput",
+            "description": "This is the mutation object for AuthorBooksHasMany"
+          },
+          {
+            "name": "profile",
+            "type": "AuthorProfileHasOneInput",
+            "description": "This is the mutation object for AuthorProfileHasOne"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorProfileHasOneInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "create",
+            "type": "ProfileRequiredInput",
+            "description": "This will create a new element with a relationship to the current Author"
+          },
+          {
+            "name": "update",
+            "type": "AuthorProfileUpdate",
+            "description": "This will update any matching elements that have a relationship to the current Author"
+          },
+          {
+            "name": "set",
+            "type": "GQLTQueryProfileWhere",
+            "description": "This will associate an existing matching element with the current Author"
+          },
+          {
+            "name": "remove",
+            "type": "Boolean",
+            "description": "When true, this will disassociate the current profile from the Author"
+          },
+          {
+            "name": "delete",
+            "type": "GQLTQueryProfileWhere",
+            "description": "This will delete any matching elements that have a relationship with the current Author"
+          },
+          {
+            "name": "restore",
+            "type": "GQLTQueryProfileWhere",
+            "description": "This will restore the soft-deleted profile related to the current Author"
+          },
+          {
+            "name": "select",
+            "type": "AuthorProfileSelect",
+            "description": "This will find the matching related profile and run relationship mutations on it without modifying the element itself"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProfileRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "bio",
+            "type": "String!"
+          },
+          {
+            "name": "authorId",
+            "type": "ID",
+            "description": "This a primary key for Profile"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorProfileUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProfileWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "ProfileOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProfileOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "bio",
+            "type": "String"
+          },
+          {
+            "name": "authorId",
+            "type": "ID",
+            "description": "This a primary key for Profile"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorProfileSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProfileWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "ProfileOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookAuthorSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "AuthorOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorBooksUpdate",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryBookWhere",
+            "description": "This will apply a filter to your mutation"
+          },
+          {
+            "name": "input",
+            "type": "BookOptionalInput",
+            "description": "This will update the items that you targeted with the filter in the where element"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "name": "year",
+            "type": "Int"
+          },
+          {
+            "name": "authorId",
+            "type": "ID",
+            "description": "This a primary key for Book"
+          },
+          {
+            "name": "author",
+            "type": "BookAuthorBelongsToInput",
+            "description": "This is the mutation object for BookAuthorBelongsTo"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorBooksSelect",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryBookWhere",
+            "description": "Filter used to find the existing related elements to run relationship mutations on"
+          },
+          {
+            "name": "input",
+            "type": "BookOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "AuthorOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "AuthorSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryAuthorWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "AuthorOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryBookWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "BookOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "BookSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryBookWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "BookOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProfileUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProfileWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ProfileOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "ProfileSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryProfileWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "ProfileOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      }
+    ],
+    "ledger": {
+      "formatVersion": 2,
+      "modelTypes": [
+        "Author",
+        "Author[]",
+        "Book",
+        "Book[]",
+        "Profile",
+        "Profile[]"
+      ],
+      "externalTypes": {},
+      "extendFields": {
+        "query": [],
+        "mutation": []
+      },
+      "scalars": {}
+    }
+  },
+  "cases": [
+    {
+      "name": "create with the forced key, raw",
+      "response": {
+        "errors": [
+          {
+            "message": "Not permitted: 'create' on 'Book' is out of scope for this principal.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 21
+              }
+            ],
+            "path": [
+              "models",
+              "Book"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Book": null
+          }
+        }
+      }
+    },
+    {
+      "name": "create with the forced key as a global id",
+      "response": {
+        "errors": [
+          {
+            "message": "Not permitted: 'create' on 'Book' is out of scope for this principal.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 21
+              }
+            ],
+            "path": [
+              "models",
+              "Book"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Book": null
+          }
+        }
+      }
+    },
+    {
+      "name": "create with another key, raw",
+      "response": {
+        "errors": [
+          {
+            "message": "Not permitted: 'create' on 'Book' is out of scope for this principal.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 21
+              }
+            ],
+            "path": [
+              "models",
+              "Book"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Book": null
+          }
+        }
+      }
+    },
+    {
+      "name": "create with another key as a global id",
+      "response": {
+        "errors": [
+          {
+            "message": "Not permitted: 'create' on 'Book' is out of scope for this principal.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 21
+              }
+            ],
+            "path": [
+              "models",
+              "Book"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Book": null
+          }
+        }
+      }
+    },
+    {
+      "name": "create with the key as a string",
+      "response": {
+        "errors": [
+          {
+            "message": "Not permitted: 'create' on 'Book' is out of scope for this principal.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 21
+              }
+            ],
+            "path": [
+              "models",
+              "Book"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Book": null
+          }
+        }
+      }
+    },
+    {
+      "name": "create without the key",
+      "response": {
+        "data": {
+          "models": {
+            "Book": [
+              {
+                "title": "Implied",
+                "authorId": "QXV0aG9yOjE="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "update own, forced key raw",
+      "response": {
+        "data": {
+          "models": {
+            "Book": [
+              {
+                "title": "Lavinia",
+                "year": 2009,
+                "authorId": "QXV0aG9yOjE="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "update own, forced key as a global id",
+      "response": {
+        "data": {
+          "models": {
+            "Book": [
+              {
+                "title": "Lavinia",
+                "year": 2010,
+                "authorId": "QXV0aG9yOjE="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "update own, another key",
+      "response": {
+        "errors": [
+          {
+            "message": "Not permitted: this 'update' would leave a 'Book' row outside the scope this principal may reach.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 21
+              }
+            ],
+            "path": [
+              "models",
+              "Book"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Book": null
+          }
+        }
+      }
+    },
+    {
+      "name": "update own, no key",
+      "response": {
+        "data": {
+          "models": {
+            "Book": [
+              {
+                "title": "Lavinia",
+                "year": 2011,
+                "authorId": "QXV0aG9yOjE="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "after writes",
+      "response": {
+        "data": {
+          "models": {
+            "Book": {
+              "edges": [
+                {
+                  "node": {
+                    "title": "The Dispossessed",
+                    "year": 1974,
+                    "authorId": "QXV0aG9yOjE="
+                  }
+                },
+                {
+                  "node": {
+                    "title": "Always Coming Home",
+                    "year": 1985,
+                    "authorId": "QXV0aG9yOjE="
+                  }
+                },
+                {
+                  "node": {
+                    "title": "Lavinia",
+                    "year": 2011,
+                    "authorId": "QXV0aG9yOjE="
+                  }
+                },
+                {
+                  "node": {
+                    "title": "Implied",
+                    "year": 2021,
+                    "authorId": "QXV0aG9yOjE="
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -138,10 +138,25 @@ pub fn or_list(items: &[String]) -> String {
     }
 }
 
-/// graphql-js `didYouMean`: `""` without suggestions, else
-/// `" Did you mean [sub ]"a", "b", or "c"?"` (at most five).
+thread_local! {
+    static HIDDEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Run `f` with graphql-js `hideSuggestions` set: [`did_you_mean`] says
+/// nothing. `f` is synchronous (validation, input coercion), so the flag
+/// never outlives it on this thread.
+pub fn with_hidden_suggestions<T>(hide: bool, f: impl FnOnce() -> T) -> T {
+    let before = HIDDEN.with(|h| h.replace(hide));
+    let out = f();
+    HIDDEN.with(|h| h.set(before));
+    out
+}
+
+/// graphql-js `didYouMean`: `""` without suggestions (or with
+/// `hideSuggestions`), else `" Did you mean [sub ]"a", "b", or "c"?"` (at
+/// most five).
 pub fn did_you_mean(sub_message: Option<&str>, suggestions: &[String]) -> String {
-    if suggestions.is_empty() {
+    if suggestions.is_empty() || HIDDEN.with(|h| h.get()) {
         return String::new();
     }
     let mut message = String::from(" Did you mean ");

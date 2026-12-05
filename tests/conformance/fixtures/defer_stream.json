@@ -1,0 +1,165 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "incrementalDirectives": true,
+  "cases": [
+    {
+      "name": "defer nested",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label ... @defer { tasks { total } } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "defer root labelled",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { total } } ... @defer(label: \"later\") { models { Task { total } } } }",
+      "incremental": true
+    },
+    {
+      "name": "defer in defer",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { edges { node { label ... @defer(label: \"a\") { id ... @defer(label: \"b\") { tasks { total } } } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "two defers",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { edges { node { ... @defer(label: \"x\") { label } ... @defer(label: \"y\") { tasks { total } } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "defer if false",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { edges { node { label ... @defer(if: false) { id } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "defer fragment spread",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { edges { node { label ...Extra @defer } } } } } fragment Extra on Item { id }",
+      "incremental": true
+    },
+    {
+      "name": "stream",
+      "query": "{ models { Task(orderBy: [idASC]) { edges @stream(initialCount: 1) { node { name } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "stream zero",
+      "query": "{ models { Task(orderBy: [idASC]) { edges @stream { node { name } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "stream labelled with defer",
+      "query": "{ models { Task(orderBy: [idASC]) { edges @stream(initialCount: 2, label: \"rest\") { node { name ... @defer { done } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "error in deferred fragment",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { edges { node { label ... @defer { id tasks(where: { itemId: { eq: \"VGFzazox\" } }) { total } } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "error at a deferred root",
+      "query": "{ models { Item(first: 1) { total } } ... @defer { models { Task(after: \"not a cursor\") { total } } } }",
+      "incremental": true
+    },
+    {
+      "name": "defer under a nulled field",
+      "query": "{ models { Item(first: 1) { total } Task(after: \"not a cursor\") { edges { node { name ... @defer { done } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "error in a streamed item",
+      "query": "{ models { Task(orderBy: [idASC]) { edges @stream(initialCount: 1) { node { name item { tasks(where: { itemId: { eq: \"VGFzazox\" } }) { total } } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "defer inside a stream item",
+      "query": "{ models { Item(orderBy: [idASC]) { edges @stream { node { label ... @defer(label: \"t\") { tasks(orderBy: [idASC]) { edges @stream(initialCount: 1) { node { name } } } } } } } } }",
+      "incremental": true
+    },
+    {
+      "name": "no incremental directives used",
+      "query": "{ models { Item(first: 1, orderBy: [idASC]) { total } } }",
+      "incremental": true
+    },
+    {
+      "name": "plain execute refuses",
+      "query": "{ models { Item(first: 1) { total } } }"
+    }
+  ]
+}

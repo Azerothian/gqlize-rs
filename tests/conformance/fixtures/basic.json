@@ -87,9 +87,7 @@
     },
     {
       "name": "relationship both ways",
-      "query": "{ models { Item { edges { node { id label tasks { total edges { node { name item { label } } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "gqlize eager-loads `tasks` with a LEFT OUTER JOIN ordered by the parent only, so child order is SQLite's plan (here by name). gqlize-rs uses SeaORM queries and orders children by primary key (docs/gqlize-spec/reads.md §0)."
+      "query": "{ models { Item { edges { node { id label tasks { total edges { node { name item { label } } } } } } } } }"
     },
     {
       "name": "where eq",

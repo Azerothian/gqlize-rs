@@ -143,6 +143,10 @@ pub struct ExtendField {
     pub args: Vec<(String, String)>,
     pub description: Option<String>,
     pub resolve: ExtendFn,
+    /// Types the field's signature names (a graphql-js type object the
+    /// field carries): in the schema where traversal reaches them, unlike
+    /// `options.types`, which come first.
+    pub types: Vec<crate::ir::TypeDef<Resolve>>,
 }
 
 impl ExtendField {
@@ -156,7 +160,13 @@ impl ExtendField {
             args: Vec::new(),
             description: None,
             resolve: ExtendFn(Arc::new(move |c| Box::pin(resolve(c)))),
+            types: Vec::new(),
         }
+    }
+    /// A type the field's type or arguments name.
+    pub fn with_type(mut self, t: crate::ir::TypeDef<Resolve>) -> Self {
+        self.types.push(t);
+        self
     }
     pub fn arg(mut self, name: &str, ty: &str) -> Self {
         self.args.push((name.to_string(), ty.to_string()));
@@ -388,7 +398,7 @@ pub fn validate_schema(schema: &Schema) -> Vec<String> {
                     }
                 }
             }
-            TypeDef::Input { fields, .. } => {
+            TypeDef::Input { fields, one_of, .. } => {
                 if fields.is_empty() {
                     errors.push(format!(
                         "Input Object type {name} must define one or more fields."
@@ -405,6 +415,20 @@ pub fn validate_schema(schema: &Schema) -> Vec<String> {
                         format!("{name}.{}", f.name),
                         "Input",
                     );
+                    if *one_of {
+                        if matches!(f.ty, TypeRef::NonNull(_)) {
+                            errors.push(format!(
+                                "OneOf input field {name}.{} must be nullable.",
+                                f.name
+                            ));
+                        }
+                        if f.default.is_some() {
+                            errors.push(format!(
+                                "OneOf input field {name}.{} cannot have a default value.",
+                                f.name
+                            ));
+                        }
+                    }
                 }
             }
             TypeDef::Enum { values, .. } => {
@@ -433,7 +457,7 @@ pub fn build(registry: &Registry, options: &SchemaOptions) -> Schema {
         root_query: options.root_query.clone(),
         root_mutation: options.root_mutation.clone(),
         registry,
-        types: IndexMap::new(),
+        types: Default::default(),
         gates,
         visible,
         mutable: HashSet::new(),
@@ -501,7 +525,7 @@ struct Builder<'a> {
     root_query: Option<TypeDef<Resolve>>,
     root_mutation: Option<TypeDef<Resolve>>,
     registry: &'a Registry,
-    types: IndexMap<String, TypeDef<Resolve>>,
+    types: crate::ir::TypeMap<Resolve>,
     gates: Gates<'a>,
     /// Models in the schema (the folded `model` gate).
     visible: HashSet<String>,
@@ -593,6 +617,7 @@ impl Builder<'_> {
                 name: n.to_string(),
                 description: Some(d.to_string()),
                 deprecation: None,
+                value: None,
             })
             .collect(),
         })
@@ -853,7 +878,7 @@ impl Builder<'_> {
                     ),
                     "The ID of an object",
                 ));
-                fields.last_mut().expect("pushed").deprecation = def.field_deprecation(key);
+                fields.last_mut().expect("pushed").deprecation = model.field_deprecation(key);
             } else {
                 let ty = TypeRef::named(self.map_type(&f.data_type, name, key));
                 let mut fl = field(
@@ -867,7 +892,7 @@ impl Builder<'_> {
                     .get(key)
                     .cloned()
                     .or_else(|| f.description.clone());
-                fl.deprecation = def.field_deprecation(key);
+                fl.deprecation = model.field_deprecation(key);
                 fields.push(fl);
             }
         }
@@ -894,7 +919,7 @@ impl Builder<'_> {
                         .or_else(|| f.description.clone()),
                     args: vec![],
                     ty: if f.allow_null { ty } else { ty.non_null() },
-                    deprecation: def.field_deprecation(key),
+                    deprecation: model.field_deprecation(key),
                     resolve: if model.methods.override_output.contains_key(key) {
                         Resolve::OverrideOutput {
                             model: name.to_string(),
@@ -923,7 +948,7 @@ impl Builder<'_> {
                         description: def.comments.fields.get(rel_name).cloned(),
                         args,
                         ty: TypeRef::named(&assoc.target),
-                        deprecation: def.field_deprecation(rel_name),
+                        deprecation: model.field_deprecation(rel_name),
                         resolve: Resolve::Single {
                             model: name.to_string(),
                             relationship: rel_name.clone(),
@@ -949,7 +974,7 @@ impl Builder<'_> {
                         self.through_extras(&mut f, prefix, &assoc.target, &suffix, &join);
                     }
                     f.description = def.comments.fields.get(rel_name).cloned();
-                    f.deprecation = def.field_deprecation(rel_name);
+                    f.deprecation = model.field_deprecation(rel_name);
                     fields.push(f);
                 }
             }
@@ -1001,6 +1026,11 @@ impl Builder<'_> {
             };
             if !allowed {
                 continue;
+            }
+            for t in &f.types {
+                if !self.types.contains_key(t.name()) {
+                    self.add(t.clone());
+                }
             }
             let args = f
                 .args
@@ -1153,6 +1183,7 @@ impl Builder<'_> {
     /// objects/csv-options.ts.
     fn csv_options(&mut self) -> String {
         self.add(TypeDef::Input {
+            one_of: false,
             name: "GQLTCsvOptions".into(),
             description: Some("How a CSV upload is read".into()),
             fields: vec![
@@ -1183,11 +1214,13 @@ impl Builder<'_> {
                     name: "create".into(),
                     description: Some("Create one row per line".into()),
                     deprecation: None,
+                    value: None,
                 },
                 EnumValue {
                     name: "update".into(),
                     description: Some("Update the rows each line's key columns match".into()),
                     deprecation: None,
+                    value: None,
                 },
             ],
         });
@@ -1249,10 +1282,12 @@ impl Builder<'_> {
                     name: m.clone(),
                     description: None,
                     deprecation: None,
+                    value: None,
                 })
                 .collect(),
         });
         let file = self.add(TypeDef::Input {
+            one_of: false,
             name: "CsvImportFile".into(),
             description: Some("One file of a `csvImport`".into()),
             fields: vec![
@@ -1488,6 +1523,7 @@ impl Builder<'_> {
         self.types.insert(
             main.clone(),
             TypeDef::Input {
+                one_of: false,
                 name: main.clone(),
                 description: None,
                 fields: vec![],
@@ -1559,6 +1595,7 @@ impl Builder<'_> {
                     inner.push(InputValue::new(*op, TypeRef::named(ty).list()));
                 }
                 self.add(TypeDef::Input {
+                    one_of: false,
                     name: inner_name.clone(),
                     description: None,
                     fields: inner,
@@ -1580,6 +1617,7 @@ impl Builder<'_> {
         self.types.insert(
             main.clone(),
             TypeDef::Input {
+                one_of: false,
                 name: main.clone(),
                 description: None,
                 fields,
@@ -1601,12 +1639,13 @@ impl Builder<'_> {
                 {
                     continue;
                 }
-                let deprecation = m.definition.field_deprecation(key);
+                let deprecation = m.field_deprecation(key);
                 for dir in ["ASC", "DESC"] {
                     values.push(EnumValue {
                         name: format!("{key}{dir}"),
                         description: None,
                         deprecation: deprecation.clone(),
+                        value: Some(serde_json::json!([key, dir])),
                     });
                 }
             }
@@ -1623,6 +1662,7 @@ impl Builder<'_> {
                         name: format!("{method}{dir}"),
                         description: None,
                         deprecation: deprecation.clone(),
+                        value: Some(serde_json::json!([method, dir])),
                     });
                 }
             }
@@ -1661,6 +1701,7 @@ impl Builder<'_> {
         self.types.insert(
             name.clone(),
             TypeDef::Input {
+                one_of: false,
                 name: name.clone(),
                 description: None,
                 fields: vec![],
@@ -1673,6 +1714,7 @@ impl Builder<'_> {
                 self.types.insert(
                     rel_type.clone(),
                     TypeDef::Input {
+                        one_of: false,
                         name: rel_type.clone(),
                         description: None,
                         fields: vec![],
@@ -1693,6 +1735,7 @@ impl Builder<'_> {
                 self.types.insert(
                     rel_type.clone(),
                     TypeDef::Input {
+                        one_of: false,
                         name: rel_type.clone(),
                         description: None,
                         fields: inner,
@@ -1704,6 +1747,7 @@ impl Builder<'_> {
         self.types.insert(
             name.clone(),
             TypeDef::Input {
+                one_of: false,
                 name: name.clone(),
                 description: None,
                 fields,
@@ -1810,6 +1854,7 @@ impl Builder<'_> {
             self.types.insert(
                 name.clone(),
                 TypeDef::Input {
+                    one_of: false,
                     name: name.clone(),
                     description: Some(String::new()),
                     fields: vec![],
@@ -1829,6 +1874,7 @@ impl Builder<'_> {
             self.types.insert(
                 name.clone(),
                 TypeDef::Input {
+                    one_of: false,
                     name,
                     description: Some(String::new()),
                     fields,
@@ -1854,6 +1900,7 @@ impl Builder<'_> {
             ),
         ] {
             self.add(TypeDef::Input {
+                one_of: false,
                 name: format!("{model}{suffix}"),
                 description: Some(String::new()),
                 fields: vec![
@@ -1881,7 +1928,7 @@ impl Builder<'_> {
                 .get(key)
                 .cloned()
                 .or_else(|| f.description.clone());
-            let deprecation = m.definition.field_deprecation(key);
+            let deprecation = m.field_deprecation(key);
             if f.primary_key || f.foreign_key {
                 let mut iv = InputValue::new(key.clone(), TypeRef::named("ID"))
                     .desc(comment.unwrap_or_else(|| format!("This a primary key for {model}")));
@@ -1942,6 +1989,7 @@ impl Builder<'_> {
         let select_name = format!("{model}{}Select", capitalize(rel_name));
         if has_optional {
             self.add(TypeDef::Input {
+                one_of: false,
                 name: update_name.clone(),
                 description: Some(String::new()),
                 fields: vec![
@@ -1951,6 +1999,7 @@ impl Builder<'_> {
                 ],
             });
             self.add(TypeDef::Input {
+                one_of: false,
                 name: select_name.clone(),
                 description: Some(String::new()),
                 fields: vec![
@@ -2072,6 +2121,7 @@ impl Builder<'_> {
         );
         let input_name = format!("{object}Input");
         self.add(TypeDef::Input {
+            one_of: false,
             name: input_name.clone(),
             description: Some(String::new()),
             fields: verbs,
@@ -2106,6 +2156,7 @@ impl Builder<'_> {
                 let name = format!("GQLT{model}Apply{}", capitalize(method));
                 let fields = self.method_args(decl);
                 self.add(TypeDef::Input {
+                    one_of: false,
                     name: name.clone(),
                     description: None,
                     fields,
@@ -2121,6 +2172,7 @@ impl Builder<'_> {
         }
         let name = format!("GQLT{model}InstanceMutations");
         self.add(TypeDef::Input {
+            one_of: false,
             name: name.clone(),
             description: None,
             fields,
@@ -2162,7 +2214,7 @@ impl Builder<'_> {
                     .cloned()
                     .or_else(|| f.description.clone()),
             );
-            iv.deprecation = jm.definition.field_deprecation(key);
+            iv.deprecation = jm.field_deprecation(key);
             through_fields.push(iv);
         }
         let mut fields = vec![InputValue::new("where", TypeRef::named(filter))
@@ -2170,6 +2222,7 @@ impl Builder<'_> {
         if !through_fields.is_empty() {
             let through_name = format!("{model}{}ThroughInput", capitalize(rel_name));
             self.add(TypeDef::Input {
+                one_of: false,
                 name: through_name.clone(),
                 description: Some(format!("Column values written on the {join} join row")),
                 fields: through_fields,
@@ -2182,6 +2235,7 @@ impl Builder<'_> {
         }
         let name = format!("{model}{}AddThrough", capitalize(rel_name));
         self.add(TypeDef::Input {
+            one_of: false,
             name: name.clone(),
             description: Some(String::new()),
             fields,
@@ -2317,10 +2371,14 @@ impl Builder<'_> {
                     .args
                     .iter()
                     .filter_map(|v| v.as_str())
-                    .map(|v| EnumValue {
-                        name: sanitize_enum_value(v),
-                        description: None,
-                        deprecation: None,
+                    .map(|v| {
+                        let name = sanitize_enum_value(v);
+                        EnumValue {
+                            value: (name != v).then(|| serde_json::Value::from(v)),
+                            name,
+                            description: None,
+                            deprecation: None,
+                        }
                     })
                     .collect();
                 self.add(TypeDef::Enum {
@@ -2368,7 +2426,7 @@ pub fn gqlize_scalar(name: &str) -> Option<&'static str> {
 }
 
 /// graphql-types `sanitizeEnumValue`.
-fn sanitize_enum_value(value: &str) -> String {
+pub(crate) fn sanitize_enum_value(value: &str) -> String {
     let replaced: String = value
         .trim()
         .chars()

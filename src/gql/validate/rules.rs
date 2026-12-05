@@ -763,6 +763,9 @@ impl<'a> Rule<'a> for NoUndefinedVariables {
                 .map(|v| v.variable.value.as_str())
                 .collect();
             for usage in cx.recursive_variable_usages(op) {
+                if usage.fragment_var.is_some() {
+                    continue;
+                }
                 let name = &usage.node.value;
                 if !defined.contains(&name.as_str()) {
                     let message = match &op.name {
@@ -786,12 +789,29 @@ struct NoUnusedVariables;
 
 impl<'a> Rule<'a> for NoUnusedVariables {
     fn enter(&mut self, cx: &mut Ctx<'a>, _ti: &TypeInfo<'a>, n: Node<'a>) -> bool {
-        // Fragments have no variable definitions without fragment arguments.
+        if let Node::Fragment(f) = n {
+            let usages = cx.variable_usages(Node::Fragment(f));
+            for v in &f.variables {
+                let name = &v.variable.value;
+                if !usages.iter().any(|u| &u.node.value == name) {
+                    cx.report(
+                        format!(
+                            "Variable \"${name}\" is never used in fragment \"{}\".",
+                            f.name.value
+                        ),
+                        &[v.pos],
+                    );
+                }
+            }
+        }
         if let Node::Operation(op) = n {
             let usages = cx.recursive_variable_usages(op);
             for v in &op.variables {
                 let name = &v.variable.value;
-                if !usages.iter().any(|u| &u.node.value == name) {
+                if !usages
+                    .iter()
+                    .any(|u| u.fragment_var.is_none() && &u.node.value == name)
+                {
                     let message = match &op.name {
                         Some(op_name) => {
                             format!(
@@ -1140,6 +1160,32 @@ impl<'a> Rule<'a> for KnownArgumentNames {
                 }
                 false
             }
+            Node::FragmentArgument(arg) => {
+                if let Some(fragment) = ti.fragment_signature() {
+                    if !fragment
+                        .variables
+                        .iter()
+                        .any(|v| v.variable.value == arg.name.value)
+                    {
+                        let names: Vec<&str> = fragment
+                            .variables
+                            .iter()
+                            .map(|v| v.variable.value.as_str())
+                            .collect();
+                        let suggestions = suggestion_list(&arg.name.value, &names);
+                        cx.report(
+                            format!(
+                                "Unknown argument \"{}\" on fragment \"{}\".{}",
+                                arg.name.value,
+                                fragment.name.value,
+                                did_you_mean(None, &suggestions)
+                            ),
+                            &[arg.pos],
+                        );
+                    }
+                }
+                true
+            }
             Node::Argument(arg) => {
                 if let (None, Some(field)) = (ti.argument(), ti.field_def()) {
                     let names: Vec<&str> = field.def.args.iter().map(|a| a.name.as_str()).collect();
@@ -1258,6 +1304,29 @@ impl<'a> Rule<'a> for ProvidedRequiredArguments {
                     }
                 }
             }
+            Node::FragmentSpread(spread) => {
+                if let Some(fragment) = ti.fragment_signature() {
+                    for v in &fragment.variables {
+                        let name = &v.variable.value;
+                        let required = matches!(v.ty, crate::gql::parser::TypeNode::NonNull(..))
+                            && v.default.is_none();
+                        if required && !spread.arguments.iter().any(|a| &a.name.value == name) {
+                            // `inspect(typeFromAST(...))`
+                            let ty = match cx.sch.type_from_ast(&v.ty) {
+                                Some(t) => t.to_string(),
+                                None => "undefined".into(),
+                            };
+                            cx.report(
+                                format!(
+                                    "Fragment \"{}\" argument \"{name}\" of type \"{ty}\" is required, but it was not provided.",
+                                    spread.name.value
+                                ),
+                                &[spread.pos],
+                            );
+                        }
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -1286,7 +1355,10 @@ impl<'a> Rule<'a> for VariablesInAllowedPosition<'a> {
         if let Node::Operation(op) = n {
             for usage in cx.recursive_variable_usages(op) {
                 let name = usage.node.value.as_str();
-                let (Some(var_def), Some(ty)) = (self.var_defs.get(name), &usage.ty) else {
+                let var_def = usage
+                    .fragment_var
+                    .or_else(|| self.var_defs.get(name).copied());
+                let (Some(var_def), Some(ty)) = (var_def, &usage.ty) else {
                     continue;
                 };
                 let Some(var_type) = cx.sch.type_from_ast(&var_def.ty) else {
@@ -1301,6 +1373,14 @@ impl<'a> Rule<'a> for VariablesInAllowedPosition<'a> {
                         format!("Variable \"${name}\" of type \"{var_type}\" used in position expecting type \"{ty}\"."),
                         &[var_def.pos, usage.node.pos],
                     );
+                }
+                if let Some(parent) = usage.parent_one_of {
+                    if !matches!(var_type, Ty::NonNull(_)) {
+                        cx.report(
+                            format!("Variable \"${name}\" is of type \"{var_type}\" but must be non-nullable to be used for OneOf Input Object \"{parent}\"."),
+                            &[var_def.pos, usage.node.pos],
+                        );
+                    }
                 }
             }
         }
@@ -1336,6 +1416,9 @@ impl<'a> Rule<'a> for OverlappingFieldsCanBeMerged<'a> {
     fn enter(&mut self, cx: &mut Ctx<'a>, ti: &TypeInfo<'a>, n: Node<'a>) -> bool {
         if let Node::SelectionSet(set) = n {
             let conflicts = self.state.selection_set(cx, ti.parent_type(), set);
+            for (message, positions) in std::mem::take(&mut self.state.reported) {
+                cx.report(message, &positions);
+            }
             for (response_name, reason, fields1, fields2) in conflicts {
                 let positions: Vec<usize> = fields1
                     .iter()

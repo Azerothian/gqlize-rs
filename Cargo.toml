@@ -14,7 +14,7 @@ postgres = ["ormize/postgres"]
 mysql = ["ormize/mysql"]
 
 [dependencies]
-ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "9a1a73e11b2f41ceb2fae097701c7d59c34bbe9e" }
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "d9cfd1a9f4fc750374d4bc9dd00eda9c548a3530" }
 base64 = "0.22"
 sha2 = "0.11"
 futures-core = "0.3"
@@ -26,11 +26,12 @@ sea-orm = { version = "2.0.4", default-features = false, features = ["runtime-to
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
+rustc-hash = "2"
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "macros", "rt-multi-thread"] }
 # the conformance tests also run on Postgres (GQLIZE_PG_URL) and MySQL (GQLIZE_MYSQL_URL)
-ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "9a1a73e11b2f41ceb2fae097701c7d59c34bbe9e", features = ["postgres", "mysql"] }
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "d9cfd1a9f4fc750374d4bc9dd00eda9c548a3530", features = ["postgres", "mysql"] }
 
 [lints.clippy]
 await_holding_lock = "deny"
@@ -40,3 +41,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# local development against ../ormize-rs (removed before a release)
+[patch."https://github.com/Azerothian/ormize-rs"]
+ormize = { path = "../ormize-rs" }

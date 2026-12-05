@@ -49,3 +49,21 @@ fails under it). The Rust side runs them with `GQLIZE_PG_URL` /
 `GQLIZE_MYSQL_URL` set (each test creates and drops its own database). A case
 may name a dialect it is not compared on, with the reason: `"dialects":
 {"mysql": "..."}` (a documented deviation of gqlize itself there).
+
+## Fixture keys
+
+Besides `definitions`, `seed` and `cases` (`name`, `query`, `variables`,
+`operationName`, `context`):
+
+- `"compareOn": {"mysql": "unordered"}`: list order is not compared on that
+  dialect (MySQL's JOIN order, which gqlize itself does not fix).
+- `"hideSuggestions": true`, `"fragmentArguments": true` on a case: the
+  graphql-js options of the same names.
+- `"incrementalDirectives": true` on the fixture adds graphql-js's `@defer` and
+  `@stream` to the schema; `"incremental": true` on a case runs it through
+  `experimentalExecuteIncrementally`, recorded as `{initial, subsequent}`.
+- `"sdlTypes"`: SDL for named types (a OneOf input, say) that `{"$type"}` may name.
+- A case whose execution throws is recorded as `{"thrown": message}`.
+
+Every golden also carries `artifact`: gqlize's schema artifact for the
+fixture, which gqlize-rs must write byte for byte and load back.

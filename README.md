@@ -14,9 +14,12 @@ the real gqlize on SQLite, Postgres and MySQL.
 - `options.root`: extra types, a schema description, custom directives,
   replaced roots, and a `Subscription` root (`Executor::subscribe` returns a
   stream of responses).
-- Schema artifacts (`snapshot`, gzip), sorted SDL, and the `gqlize` CLI
-  (`build`, `print`, `check`, `rls:sql`) as `gqlize::cli::main` for your
-  own binary.
+- graphql-js 17's extras: OneOf input objects, fragment arguments,
+  `hideSuggestions`, and `@defer` / `@stream` (`Executor::execute_incrementally`).
+- Schema artifacts in gqlize's own format (`snapshot`, gzip; they load in
+  either), sorted SDL, and the `gqlize` CLI (`build`, `print`, `check`,
+  `rls:sql`, gqlize's config file and profiles) as `gqlize::cli::main` for
+  your own binary.
 
 No HTTP server: `Executor::execute` takes a request and returns a response.
 [parton-rs](https://github.com/Azerothian/parton-rs)'s `parton-gqlize` serves

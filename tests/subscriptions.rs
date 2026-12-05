@@ -52,6 +52,7 @@ fn options() -> SchemaOptions {
                 name: v.to_string(),
                 description: None,
                 deprecation: None,
+                value: None,
             })
             .collect(),
     });
@@ -137,9 +138,14 @@ async fn subscriptions_stream_events() {
         r["errors"][0]["message"],
         json!("Unknown directive \"@nope\".")
     );
-    let snap = gqlize::snapshot::snapshot_schema(&exec.schema, None);
+    // an artifact leaves `options.root` and the subscription root out; they
+    // come back from the options at load
+    let registry = &exec.engine.registry;
+    let snap = gqlize::snapshot::snapshot_schema(&exec.schema, registry, None).unwrap();
+    assert!(!serde_json::to_string(&snap).unwrap().contains("ticks"));
     let back = gqlize::snapshot::materialize_schema(
         &serde_json::from_str(&serde_json::to_string(&snap).unwrap()).unwrap(),
+        registry,
         &options(),
     )
     .unwrap();
@@ -245,8 +251,8 @@ async fn replaced_query_root() {
         "{}",
         schema.sdl()
     );
-    let snap = gqlize::snapshot::snapshot_schema(&schema, None);
-    let back = gqlize::snapshot::materialize_schema(&snap, &o).unwrap();
+    let snap = gqlize::snapshot::snapshot_schema(&schema, &registry, None).unwrap();
+    let back = gqlize::snapshot::materialize_schema(&snap, &registry, &o).unwrap();
     assert_eq!(back.sdl(), schema.sdl());
     let conn = Database::connect("sqlite::memory:").await.unwrap();
     let exec = Executor::new(schema, Arc::new(Engine::new(registry, conn)));

@@ -1,6 +1,749 @@
 {
   "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
   "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Task(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TaskOrderBy]\n    where: GQLTQueryTaskWhere\n  ): TaskList\n}\n\ntype TaskList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Task\"\"\"\n  edges: [TaskEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Task edge\"\"\"\ntype TaskEdge {\n  node: Task\n  cursor: String!\n}\n\ntype Task implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  name: String!\n  done: Boolean!\n}\n\nenum TaskOrderBy {\n  idASC\n  idDESC\n  nameASC\n  nameDESC\n  doneASC\n  doneDESC\n}\n\ninput GQLTQueryTaskWhere {\n  id: GQLTQueryTaskWhereid\n  name: GQLTQueryTaskWherename\n  done: GQLTQueryTaskWheredone\n  or: [GQLTQueryTaskWhere]\n  and: [GQLTQueryTaskWhere]\n}\n\ninput GQLTQueryTaskWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryTaskWherename {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryTaskWheredone {\n  eq: Boolean\n  ne: Boolean\n  gt: Boolean\n  gte: Boolean\n  lte: Boolean\n  lt: Boolean\n  not: Boolean\n  is: Boolean\n  like: Boolean\n  notLike: Boolean\n  iLike: Boolean\n  notILike: Boolean\n  startsWith: Boolean\n  endsWith: Boolean\n  substring: Boolean\n  in: [Boolean]\n  notIn: [Boolean]\n  contains: [Boolean]\n  contained: [Boolean]\n  between: [Boolean]\n  notBetween: [Boolean]\n  overlap: [Boolean]\n  adjacent: [Boolean]\n  strictLeft: [Boolean]\n  strictRight: [Boolean]\n  noExtendRight: [Boolean]\n  noExtendLeft: [Boolean]\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Task(\n    \"\"\"This will create a new element for Task\"\"\"\n    create: [TaskRequiredInput]\n\n    \"\"\"This will update a new element for Task\"\"\"\n    update: [TaskUpdateInput]\n\n    \"\"\"\n    This will find elements for Task and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [TaskSelectInput]\n\n    \"\"\"This will delete a new element for Task\"\"\"\n    delete: [GQLTQueryTaskWhere]\n  ): [Task]\n}\n\n\"\"\"\"\"\"\ninput TaskRequiredInput {\n  name: String!\n  done: Boolean\n}\n\n\"\"\"\"\"\"\ninput TaskUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskOptionalInput {\n  name: String\n  done: Boolean\n}\n\n\"\"\"\"\"\"\ninput TaskSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TaskOptionalInput\n}",
+  "artifact": {
+    "formatVersion": 2,
+    "fingerprint": {
+      "formatVersion": 1,
+      "gqlizeVersion": "6.0.0",
+      "graphqlVersion": "17.0.2",
+      "adapters": "51d049a78f9fbe79db834c284c400943223cd0deda03ddc5aeb73f8f618083e5",
+      "models": "aedfdee86985f2987bd227d6e1c1e4004817bb8fde0c5f65fd8942fd50d5967f",
+      "permissionProfile": null,
+      "idProfile": null,
+      "cursorProfile": null,
+      "optionsShape": "503c51bc7fc8de1971090cc1ea8dd3ea67a41a1b4dbf661d106c8ae5a1f1b796"
+    },
+    "query": "RootQuery",
+    "mutation": "Mutation",
+    "types": [
+      {
+        "kind": "object",
+        "name": "RootQuery",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Node",
+            "description": "Fetches an object given its ID",
+            "args": [
+              {
+                "name": "id",
+                "type": "ID!",
+                "description": "The ID of an object"
+              }
+            ],
+            "binding": {
+              "kind": "nodeField"
+            }
+          },
+          {
+            "name": "models",
+            "type": "QueryModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "QueryModels",
+        "fields": [
+          {
+            "name": "Task",
+            "type": "TaskList",
+            "args": [
+              {
+                "name": "after",
+                "type": "String",
+                "description": "If provided it will return results after the provided cursor"
+              },
+              {
+                "name": "first",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records."
+              },
+              {
+                "name": "before",
+                "type": "String",
+                "description": "If provided it will return results before the provided cursor"
+              },
+              {
+                "name": "last",
+                "type": "Int",
+                "description": "If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records."
+              },
+              {
+                "name": "required",
+                "type": "Boolean",
+                "description": "When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded."
+              },
+              {
+                "name": "orderBy",
+                "type": "[TaskOrderBy]",
+                "description": "If provided this will sort the results by the supplied column and direction"
+              },
+              {
+                "name": "where",
+                "type": "GQLTQueryTaskWhere"
+              }
+            ],
+            "binding": {
+              "kind": "connection",
+              "connectionName": "Task",
+              "targetDefName": "Task",
+              "data": {
+                "source": "findAll",
+                "defName": "Task"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "TaskList",
+        "fields": [
+          {
+            "name": "pageInfo",
+            "type": "PageInfo!",
+            "description": "Pager object for cursor based operations"
+          },
+          {
+            "name": "total",
+            "type": "Int",
+            "description": "Total amount of records available"
+          },
+          {
+            "name": "edges",
+            "type": "[TaskEdge!]!",
+            "description": "List of edges for Task"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "PageInfo",
+        "fields": [
+          {
+            "name": "hasNextPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "hasPreviousPage",
+            "type": "Boolean!"
+          },
+          {
+            "name": "startCursor",
+            "type": "String"
+          },
+          {
+            "name": "endCursor",
+            "type": "String"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "TaskEdge",
+        "description": "Task edge",
+        "fields": [
+          {
+            "name": "node",
+            "type": "Task"
+          },
+          {
+            "name": "cursor",
+            "type": "String!"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Task",
+        "interfaces": [
+          "Node"
+        ],
+        "fields": [
+          {
+            "name": "id",
+            "type": "ID!",
+            "description": "The ID of an object",
+            "binding": {
+              "kind": "globalId",
+              "defName": "Task",
+              "fieldName": "id",
+              "typeName": "Task",
+              "nullable": false
+            }
+          },
+          {
+            "name": "name",
+            "type": "String!"
+          },
+          {
+            "name": "done",
+            "type": "Boolean!"
+          }
+        ],
+        "model": {
+          "defName": "Task"
+        }
+      },
+      {
+        "kind": "enum",
+        "name": "TaskOrderBy",
+        "values": [
+          {
+            "name": "idASC",
+            "value": [
+              "id",
+              "ASC"
+            ]
+          },
+          {
+            "name": "idDESC",
+            "value": [
+              "id",
+              "DESC"
+            ]
+          },
+          {
+            "name": "nameASC",
+            "value": [
+              "name",
+              "ASC"
+            ]
+          },
+          {
+            "name": "nameDESC",
+            "value": [
+              "name",
+              "DESC"
+            ]
+          },
+          {
+            "name": "doneASC",
+            "value": [
+              "done",
+              "ASC"
+            ]
+          },
+          {
+            "name": "doneDESC",
+            "value": [
+              "done",
+              "DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWhere",
+        "fields": [
+          {
+            "name": "id",
+            "type": "GQLTQueryTaskWhereid"
+          },
+          {
+            "name": "name",
+            "type": "GQLTQueryTaskWherename"
+          },
+          {
+            "name": "done",
+            "type": "GQLTQueryTaskWheredone"
+          },
+          {
+            "name": "or",
+            "type": "[GQLTQueryTaskWhere]"
+          },
+          {
+            "name": "and",
+            "type": "[GQLTQueryTaskWhere]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWhereid",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "ID"
+          },
+          {
+            "name": "ne",
+            "type": "ID"
+          },
+          {
+            "name": "gt",
+            "type": "ID"
+          },
+          {
+            "name": "gte",
+            "type": "ID"
+          },
+          {
+            "name": "lte",
+            "type": "ID"
+          },
+          {
+            "name": "lt",
+            "type": "ID"
+          },
+          {
+            "name": "not",
+            "type": "ID"
+          },
+          {
+            "name": "is",
+            "type": "ID"
+          },
+          {
+            "name": "like",
+            "type": "ID"
+          },
+          {
+            "name": "notLike",
+            "type": "ID"
+          },
+          {
+            "name": "iLike",
+            "type": "ID"
+          },
+          {
+            "name": "notILike",
+            "type": "ID"
+          },
+          {
+            "name": "startsWith",
+            "type": "ID"
+          },
+          {
+            "name": "endsWith",
+            "type": "ID"
+          },
+          {
+            "name": "substring",
+            "type": "ID"
+          },
+          {
+            "name": "in",
+            "type": "[ID]"
+          },
+          {
+            "name": "notIn",
+            "type": "[ID]"
+          },
+          {
+            "name": "contains",
+            "type": "[ID]"
+          },
+          {
+            "name": "contained",
+            "type": "[ID]"
+          },
+          {
+            "name": "between",
+            "type": "[ID]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[ID]"
+          },
+          {
+            "name": "overlap",
+            "type": "[ID]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[ID]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[ID]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[ID]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWherename",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "String"
+          },
+          {
+            "name": "ne",
+            "type": "String"
+          },
+          {
+            "name": "gt",
+            "type": "String"
+          },
+          {
+            "name": "gte",
+            "type": "String"
+          },
+          {
+            "name": "lte",
+            "type": "String"
+          },
+          {
+            "name": "lt",
+            "type": "String"
+          },
+          {
+            "name": "not",
+            "type": "String"
+          },
+          {
+            "name": "is",
+            "type": "String"
+          },
+          {
+            "name": "like",
+            "type": "String"
+          },
+          {
+            "name": "notLike",
+            "type": "String"
+          },
+          {
+            "name": "iLike",
+            "type": "String"
+          },
+          {
+            "name": "notILike",
+            "type": "String"
+          },
+          {
+            "name": "startsWith",
+            "type": "String"
+          },
+          {
+            "name": "endsWith",
+            "type": "String"
+          },
+          {
+            "name": "substring",
+            "type": "String"
+          },
+          {
+            "name": "in",
+            "type": "[String]"
+          },
+          {
+            "name": "notIn",
+            "type": "[String]"
+          },
+          {
+            "name": "contains",
+            "type": "[String]"
+          },
+          {
+            "name": "contained",
+            "type": "[String]"
+          },
+          {
+            "name": "between",
+            "type": "[String]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[String]"
+          },
+          {
+            "name": "overlap",
+            "type": "[String]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[String]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[String]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[String]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[String]"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "GQLTQueryTaskWheredone",
+        "fields": [
+          {
+            "name": "eq",
+            "type": "Boolean"
+          },
+          {
+            "name": "ne",
+            "type": "Boolean"
+          },
+          {
+            "name": "gt",
+            "type": "Boolean"
+          },
+          {
+            "name": "gte",
+            "type": "Boolean"
+          },
+          {
+            "name": "lte",
+            "type": "Boolean"
+          },
+          {
+            "name": "lt",
+            "type": "Boolean"
+          },
+          {
+            "name": "not",
+            "type": "Boolean"
+          },
+          {
+            "name": "is",
+            "type": "Boolean"
+          },
+          {
+            "name": "like",
+            "type": "Boolean"
+          },
+          {
+            "name": "notLike",
+            "type": "Boolean"
+          },
+          {
+            "name": "iLike",
+            "type": "Boolean"
+          },
+          {
+            "name": "notILike",
+            "type": "Boolean"
+          },
+          {
+            "name": "startsWith",
+            "type": "Boolean"
+          },
+          {
+            "name": "endsWith",
+            "type": "Boolean"
+          },
+          {
+            "name": "substring",
+            "type": "Boolean"
+          },
+          {
+            "name": "in",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "notIn",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "contains",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "contained",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "between",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "notBetween",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "overlap",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "adjacent",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "strictLeft",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "strictRight",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "noExtendRight",
+            "type": "[Boolean]"
+          },
+          {
+            "name": "noExtendLeft",
+            "type": "[Boolean]"
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "Mutation",
+        "fields": [
+          {
+            "name": "models",
+            "type": "MutationModels",
+            "binding": {
+              "kind": "container"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "object",
+        "name": "MutationModels",
+        "fields": [
+          {
+            "name": "Task",
+            "type": "[Task]",
+            "args": [
+              {
+                "name": "create",
+                "type": "[TaskRequiredInput]",
+                "description": "This will create a new element for Task"
+              },
+              {
+                "name": "update",
+                "type": "[TaskUpdateInput]",
+                "description": "This will update a new element for Task"
+              },
+              {
+                "name": "select",
+                "type": "[TaskSelectInput]",
+                "description": "This will find elements for Task and run relationship mutations on them without modifying the elements themselves"
+              },
+              {
+                "name": "delete",
+                "type": "[GQLTQueryTaskWhere]",
+                "description": "This will delete a new element for Task"
+              }
+            ],
+            "binding": {
+              "kind": "mutationModel",
+              "defName": "Task"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskRequiredInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "name",
+            "type": "String!"
+          },
+          {
+            "name": "done",
+            "type": "Boolean"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskUpdateInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere",
+            "description": "If provided this will restrict to changes to only the elements that match"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the changes to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "TaskOptionalInput",
+            "description": "This is the input for the data"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskOptionalInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "name",
+            "type": "String"
+          },
+          {
+            "name": "done",
+            "type": "Boolean"
+          }
+        ]
+      },
+      {
+        "kind": "input",
+        "name": "TaskSelectInput",
+        "description": "",
+        "fields": [
+          {
+            "name": "where",
+            "type": "GQLTQueryTaskWhere",
+            "description": "Filter used to find the existing elements to run relationship mutations on"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "description": "If provided this will restrict the selection to only the first amount of ${limit}"
+          },
+          {
+            "name": "input",
+            "type": "TaskOptionalInput",
+            "description": "Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified"
+          }
+        ]
+      }
+    ],
+    "ledger": {
+      "formatVersion": 2,
+      "modelTypes": [
+        "Task",
+        "Task[]"
+      ],
+      "externalTypes": {},
+      "extendFields": {
+        "query": [],
+        "mutation": []
+      },
+      "scalars": {}
+    }
+  },
   "cases": [
     {
       "name": "no args",

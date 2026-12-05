@@ -250,10 +250,7 @@
           ]
         }
       },
-      "query": "{ models { Author(orderBy: [idASC], include: [{ books: { where: { year: { gt: 1980 } } } }]) { total edges { node { name books(orderBy: [idASC]) { edges { node { title year } } } } } } } }",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Author(orderBy: [idASC], include: [{ books: { where: { year: { gt: 1980 } } } }]) { total edges { node { name books(orderBy: [idASC]) { edges { node { title year } } } } } } } }"
     },
     {
       "name": "include required true",

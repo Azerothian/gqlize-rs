@@ -90,6 +90,10 @@ pub struct EnumValue {
     pub name: String,
     pub description: Option<String>,
     pub deprecation: Option<String>,
+    /// The internal value when it is not the name (graphql-js `value`):
+    /// `["name", "ASC"]` for an order-by value, the raw value of a
+    /// sanitized ENUM value. Carried by schema artifacts.
+    pub value: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone)]
@@ -109,6 +113,8 @@ pub enum TypeDef<R> {
         name: String,
         description: Option<String>,
         fields: Vec<InputValue>,
+        /// graphql-js `isOneOf` (`@oneOf`): exactly one field, non-null.
+        one_of: bool,
     },
     Enum {
         name: String,
@@ -143,6 +149,54 @@ pub struct DirectiveDef {
     pub repeatable: bool,
 }
 
+impl DirectiveDef {
+    /// graphql-js's `GraphQLDeferDirective` (experimental: a schema with it
+    /// runs through [`crate::exec::Executor::execute_incrementally`]).
+    pub fn defer() -> Self {
+        DirectiveDef {
+            name: "defer".into(),
+            description: Some(
+                "Directs the executor to defer this fragment when the `if` argument is true or undefined.".into(),
+            ),
+            locations: vec!["FRAGMENT_SPREAD".into(), "INLINE_FRAGMENT".into()],
+            args: vec![
+                InputValue {
+                    default: Some("true".into()),
+                    ..InputValue::new("if", TypeRef::named("Boolean").non_null())
+                        .desc("Deferred when true or undefined.")
+                },
+                InputValue::new("label", TypeRef::named("String")).desc("Unique name"),
+            ],
+            repeatable: false,
+        }
+    }
+
+    /// graphql-js's `GraphQLStreamDirective` (experimental, as [`Self::defer`]).
+    pub fn stream() -> Self {
+        DirectiveDef {
+            name: "stream".into(),
+            description: Some(
+                "Directs the executor to stream plural fields when the `if` argument is true or undefined.".into(),
+            ),
+            locations: vec!["FIELD".into()],
+            args: vec![
+                InputValue {
+                    default: Some("0".into()),
+                    ..InputValue::new("initialCount", TypeRef::named("Int").non_null())
+                        .desc("Number of items to return immediately")
+                },
+                InputValue {
+                    default: Some("true".into()),
+                    ..InputValue::new("if", TypeRef::named("Boolean").non_null())
+                        .desc("Stream when true or undefined.")
+                },
+                InputValue::new("label", TypeRef::named("String")).desc("Unique name"),
+            ],
+            repeatable: false,
+        }
+    }
+}
+
 /// A whole schema: the roots, every named type (including built-in scalars
 /// and introspection types, which the printer leaves out), and directives.
 #[derive(Debug, Clone)]
@@ -155,9 +209,14 @@ pub struct SchemaIr<R> {
     /// Types the schema holds whether or not a root reaches them (graphql-js
     /// `types`; gqlize `options.root.types`).
     pub orphans: Vec<String>,
-    pub types: IndexMap<String, TypeDef<R>>,
+    pub types: TypeMap<R>,
     pub directives: Vec<DirectiveDef>,
 }
+
+/// The schema's named types, by name. Looked up for every field executed,
+/// so hashed with FxHash rather than SipHash (names are not attacker-chosen
+/// keys: the map is built from the schema and never grows at run time).
+pub type TypeMap<R> = IndexMap<String, TypeDef<R>, rustc_hash::FxBuildHasher>;
 
 const BUILTIN_SCALARS: &[&str] = &["String", "Int", "Float", "Boolean", "ID"];
 
@@ -320,7 +379,7 @@ impl<R> SchemaIr<R> {
 pub fn is_specified_directive(name: &str) -> bool {
     matches!(
         name,
-        "include" | "skip" | "deprecated" | "specifiedBy" | "oneOf" | "defer" | "stream"
+        "include" | "skip" | "deprecated" | "specifiedBy" | "oneOf"
     )
 }
 
@@ -374,6 +433,7 @@ fn print_type<R>(t: &TypeDef<R>) -> String {
             name,
             description,
             fields,
+            one_of,
         } => {
             let items: Vec<String> = fields
                 .iter()
@@ -387,8 +447,9 @@ fn print_type<R>(t: &TypeDef<R>) -> String {
                 })
                 .collect();
             format!(
-                "{}input {name}{}",
+                "{}input {name}{}{}",
                 print_description(description.as_deref(), "", true),
+                if *one_of { " @oneOf" } else { "" },
                 print_block(&items)
             )
         }

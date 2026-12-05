@@ -16,7 +16,7 @@
 //! ```
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ormize::model::Registry;
@@ -24,15 +24,69 @@ use ormize::model::Registry;
 use crate::schema::SchemaOptions;
 use crate::snapshot::{self, BuildArtifactOptions, FingerprintOptions};
 
-/// One schema the app builds (gqlize's config `profiles`).
-#[derive(Clone)]
+/// One schema the app builds (gqlize's config `profiles`, or its top level
+/// for the unnamed default). Everything but `options` can also come from a
+/// `gqlize.config.json` ([`ConfigFile`]), which wins over these.
+#[derive(Clone, Default)]
 pub struct Profile {
-    /// `None`: the default profile.
+    /// `None`: the default profile (the config's top level).
     pub name: Option<String>,
     pub options: SchemaOptions,
-    /// Artifact path (default `./gqlize.schema.json`).
-    pub out: PathBuf,
+    /// Artifact path (default `./gqlize.schema.json`; a named profile's is
+    /// the default's with its name before the extension).
+    pub out: Option<PathBuf>,
     /// Also write the SDL here.
+    pub sdl: Option<PathBuf>,
+    pub pretty: Option<bool>,
+    /// Recorded in the fingerprint (default: the profile's name).
+    pub permission_profile: Option<String>,
+    pub id_profile: Option<String>,
+    pub cursor_profile: Option<String>,
+}
+
+impl Profile {
+    pub fn named(name: impl Into<String>, options: SchemaOptions) -> Self {
+        Profile {
+            name: Some(name.into()),
+            options,
+            ..Default::default()
+        }
+    }
+}
+
+/// The data half of gqlize's config file, as JSON (`gqlize.config.json`):
+/// gqlize's `GqlizeConfig` without `orm` and `options`, which are code (the
+/// app's [`CliConfig`]).
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigFile {
+    #[serde(flatten)]
+    pub root: ProfileFile,
+    #[serde(default)]
+    pub profiles: indexmap::IndexMap<String, ProfileFile>,
+}
+
+/// One profile's data in a [`ConfigFile`].
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileFile {
+    pub out: Option<String>,
+    pub sdl: Option<String>,
+    pub pretty: Option<bool>,
+    pub permission_profile: Option<String>,
+    pub id_profile: Option<String>,
+    pub cursor_profile: Option<String>,
+}
+
+/// The config file's names, in the order they are looked for.
+pub const CONFIG_NAMES: [&str; 1] = ["gqlize.config.json"];
+
+/// A profile ready to run.
+#[derive(Clone)]
+pub struct ResolvedProfile {
+    pub name: Option<String>,
+    pub options: SchemaOptions,
+    pub out: PathBuf,
     pub sdl: Option<PathBuf>,
     pub pretty: bool,
     pub permission_profile: Option<String>,
@@ -40,32 +94,7 @@ pub struct Profile {
     pub cursor_profile: Option<String>,
 }
 
-impl Default for Profile {
-    fn default() -> Self {
-        Profile {
-            name: None,
-            options: SchemaOptions::default(),
-            out: PathBuf::from("gqlize.schema.json"),
-            sdl: None,
-            pretty: false,
-            permission_profile: None,
-            id_profile: None,
-            cursor_profile: None,
-        }
-    }
-}
-
-impl Profile {
-    pub fn named(name: impl Into<String>, options: SchemaOptions) -> Self {
-        let name = name.into();
-        Profile {
-            out: PathBuf::from(format!("gqlize.{name}.schema.json")),
-            name: Some(name),
-            options,
-            ..Default::default()
-        }
-    }
-
+impl ResolvedProfile {
     fn profiles(&self) -> FingerprintOptions {
         FingerprintOptions {
             permission_profile: self.permission_profile.clone(),
@@ -139,6 +168,8 @@ Exit codes
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Args {
     pub command: String,
+    /// `-c, --config`: the config file.
+    pub config: Option<String>,
     pub help: bool,
     pub version: bool,
     pub out: Option<String>,
@@ -179,9 +210,7 @@ pub fn parse_args(argv: &[String]) -> Result<Args, String> {
         match flag {
             "-h" | "--help" => a.help = true,
             "-v" | "--version" => a.version = true,
-            "-c" | "--config" => {
-                value("-c, --config")?;
-            }
+            "-c" | "--config" => a.config = Some(value("-c, --config")?),
             "-o" | "--out" => a.out = Some(value("-o, --out")?),
             "--sdl" => a.sdl = Some(value("--sdl")?),
             "-p" | "--profile" => a.profile = Some(value("-p, --profile")?),
@@ -224,55 +253,224 @@ pub fn parse_args(argv: &[String]) -> Result<Args, String> {
     Ok(a)
 }
 
-/// The profiles a command runs for, with the command line's overrides.
-fn resolve_profiles(config: &CliConfig, args: &Args) -> Result<Vec<Profile>, String> {
-    let mut chosen: Vec<Profile> = if let Some(name) = &args.profile {
-        match config
-            .profiles
-            .iter()
-            .find(|p| p.name.as_deref() == Some(name))
-        {
-            Some(p) => vec![p.clone()],
-            None => return Err(format!("unknown profile \"{name}\"")),
+/// gqlize `loadConfig`, for the data half: `-c <path>`, else the first
+/// [`CONFIG_NAMES`] file in `cwd` or a parent (or a `package.json` whose
+/// `gqlize` key points at one). `None` without one: the app's profiles
+/// alone. With the directory paths in it resolve against.
+pub fn load_config_file(
+    explicit: Option<&str>,
+    cwd: &Path,
+) -> Result<Option<(ConfigFile, PathBuf)>, String> {
+    let path = match explicit {
+        Some(p) => {
+            let p = cwd.join(p);
+            if !p.exists() {
+                return Err(format!("config file not found: {}", p.display()));
+            }
+            Some(p)
         }
-    } else if args.all_profiles {
-        let named: Vec<Profile> = config
-            .profiles
-            .iter()
-            .filter(|p| p.name.is_some())
-            .cloned()
-            .collect();
-        if named.is_empty() {
-            return Err("--all-profiles: the config has no named profiles".into());
-        }
-        named
-    } else {
-        vec![config
-            .profiles
-            .iter()
-            .find(|p| p.name.is_none())
-            .or(config.profiles.first())
-            .cloned()
-            .unwrap_or_default()]
+        None => find_config(cwd),
     };
-    for p in chosen.iter_mut() {
-        if let Some(id) = &args.permission_profile {
-            p.permission_profile = Some(id.clone());
+    let Some(mut path) = path else {
+        return Ok(None);
+    };
+    if path.file_name().is_some_and(|n| n == "package.json") {
+        let pkg: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+        let pointer = &pkg["gqlize"];
+        let target = pointer
+            .as_str()
+            .or_else(|| pointer["config"].as_str())
+            .ok_or_else(|| {
+                format!(
+                    "{}#gqlize must be a path to a config file (or {{\"config\": \"<path>\"}})",
+                    path.display()
+                )
+            })?;
+        path = path.parent().unwrap_or(cwd).join(target);
+    }
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| format!("gqlize: failed to load config {}: {e}", path.display()))?;
+    let file: ConfigFile = serde_json::from_str(&text)
+        .map_err(|e| format!("gqlize: failed to load config {}: {e}", path.display()))?;
+    let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    Ok(Some((file, dir)))
+}
+
+fn find_config(cwd: &Path) -> Option<PathBuf> {
+    let mut dir = Some(cwd);
+    while let Some(d) = dir {
+        for name in CONFIG_NAMES {
+            let candidate = d.join(name);
+            if candidate.exists() {
+                return Some(candidate);
+            }
         }
-        if let Some(out) = &args.out {
-            p.out = PathBuf::from(out);
+        let pkg = d.join("package.json");
+        if let Ok(text) = std::fs::read_to_string(&pkg) {
+            if serde_json::from_str::<serde_json::Value>(&text)
+                .is_ok_and(|v| v.get("gqlize").is_some_and(|g| !g.is_null()))
+            {
+                return Some(pkg);
+            }
         }
-        if let Some(sdl) = &args.sdl {
-            p.sdl = Some(PathBuf::from(sdl));
-        }
-        if let Some(pretty) = args.pretty {
-            p.pretty = pretty;
-        }
-        if args.gzip && p.out.extension().is_none_or(|e| e != "gz") {
-            p.out = PathBuf::from(format!("{}.gz", p.out.display()));
+        dir = d.parent();
+    }
+    None
+}
+
+/// gqlize `withSuffix`: `schema.json` + `admin` → `schema.admin.json`.
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let stem = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let name = match path.extension() {
+        Some(ext) => format!("{stem}.{suffix}.{}", ext.to_string_lossy()),
+        None => format!("{stem}.{suffix}"),
+    };
+    path.with_file_name(name)
+}
+
+/// gqlize `resolveProfiles`: the profiles a command runs for, the app's
+/// profiles overlaid with the config file's, with the command line's
+/// overrides.
+fn resolve_profiles(
+    config: &CliConfig,
+    args: &Args,
+    file: Option<&(ConfigFile, PathBuf)>,
+    cwd: &Path,
+) -> Result<Vec<ResolvedProfile>, String> {
+    let dir = file.map(|(_, d)| d.as_path()).unwrap_or(cwd);
+    let resolve = |p: &str| -> PathBuf { dir.join(p) };
+    let code_root = config.profiles.iter().find(|p| p.name.is_none());
+    let empty = ProfileFile::default();
+    let file_root = file.map(|(f, _)| &f.root).unwrap_or(&empty);
+    // a value: the config file's, else the app's
+    let pick_path = |f: &Option<String>, c: Option<&Option<PathBuf>>| -> Option<PathBuf> {
+        f.as_deref()
+            .map(resolve)
+            .or_else(|| c.and_then(|c| c.clone()).map(|p| dir.join(p)))
+    };
+    let root_out = pick_path(&file_root.out, code_root.map(|p| &p.out));
+    let root_sdl = pick_path(&file_root.sdl, code_root.map(|p| &p.sdl));
+    let root_options = code_root.map(|p| p.options.clone()).unwrap_or_default();
+    // profile names: the config file's, then the app's
+    let mut names: Vec<String> = file
+        .map(|(f, _)| f.profiles.keys().cloned().collect())
+        .unwrap_or_default();
+    for p in &config.profiles {
+        if let Some(n) = &p.name {
+            if !names.contains(n) {
+                names.push(n.clone());
+            }
         }
     }
-    Ok(chosen)
+    let build = |name: Option<&str>| -> ResolvedProfile {
+        let code = match name {
+            Some(n) => config
+                .profiles
+                .iter()
+                .find(|p| p.name.as_deref() == Some(n)),
+            None => code_root,
+        };
+        let data = match name {
+            Some(n) => file.and_then(|(f, _)| f.profiles.get(n)).unwrap_or(&empty),
+            None => file_root,
+        };
+        let base_out = root_out
+            .clone()
+            .unwrap_or_else(|| resolve("./gqlize.schema.json"));
+        let single = !args.all_profiles;
+        let out = (single.then(|| args.out.as_deref().map(resolve)).flatten())
+            .or_else(|| pick_path(&data.out, code.map(|p| &p.out)))
+            .unwrap_or_else(|| match name {
+                Some(n) => with_suffix(&base_out, n),
+                None => base_out.clone(),
+            });
+        let sdl = (single.then(|| args.sdl.as_deref().map(resolve)).flatten())
+            .or_else(|| pick_path(&data.sdl, code.map(|p| &p.sdl)))
+            .or_else(|| match (name, &root_sdl) {
+                (Some(n), Some(s)) => Some(with_suffix(s, n)),
+                (None, s) => s.clone(),
+                _ => None,
+            });
+        let text = |f: &Option<String>,
+                    c: Option<&Option<String>>,
+                    r: &Option<String>,
+                    rc: Option<&Option<String>>| {
+            f.clone()
+                .or_else(|| c.and_then(|c| c.clone()))
+                .or_else(|| r.clone())
+                .or_else(|| rc.and_then(|c| c.clone()))
+        };
+        let out = if args.gzip && out.extension().is_none_or(|e| e != "gz") {
+            PathBuf::from(format!("{}.gz", out.display()))
+        } else {
+            out
+        };
+        ResolvedProfile {
+            name: name.map(str::to_string),
+            options: code
+                .map(|p| p.options.clone())
+                .unwrap_or_else(|| root_options.clone()),
+            permission_profile: args
+                .permission_profile
+                .clone()
+                .or_else(|| {
+                    text(
+                        &data.permission_profile,
+                        code.map(|p| &p.permission_profile),
+                        &file_root.permission_profile,
+                        code_root.map(|p| &p.permission_profile),
+                    )
+                })
+                .or_else(|| name.map(str::to_string)),
+            id_profile: text(
+                &data.id_profile,
+                code.map(|p| &p.id_profile),
+                &file_root.id_profile,
+                code_root.map(|p| &p.id_profile),
+            ),
+            cursor_profile: text(
+                &data.cursor_profile,
+                code.map(|p| &p.cursor_profile),
+                &file_root.cursor_profile,
+                code_root.map(|p| &p.cursor_profile),
+            ),
+            out,
+            sdl,
+            pretty: args
+                .pretty
+                .or(data.pretty)
+                .or(code.and_then(|p| p.pretty))
+                .or(file_root.pretty)
+                .or(code_root.and_then(|p| p.pretty))
+                .unwrap_or(false),
+        }
+    };
+    if args.all_profiles {
+        if names.is_empty() {
+            return Err("--all-profiles was given but the config declares no `profiles`".into());
+        }
+        return Ok(names.iter().map(|n| build(Some(n))).collect());
+    }
+    if let Some(name) = &args.profile {
+        if !names.contains(name) {
+            return Err(format!(
+                "unknown profile \"{name}\"{}",
+                if names.is_empty() {
+                    " (config declares none)".to_string()
+                } else {
+                    format!(" (config declares {})", names.join(", "))
+                }
+            ));
+        }
+        return Ok(vec![build(Some(name))]);
+    }
+    Ok(vec![build(None)])
 }
 
 fn format_bytes(bytes: usize) -> String {
@@ -310,7 +508,7 @@ fn first_diff(a: &str, b: &str) -> String {
     lines.join("\n")
 }
 
-fn label(p: &Profile) -> String {
+fn label(p: &ResolvedProfile) -> String {
     p.name
         .as_ref()
         .map(|n| format!("{n}: "))
@@ -324,7 +522,9 @@ fn command(
     err: &mut dyn Write,
 ) -> Result<i32, String> {
     let registry = &config.registry;
-    let profiles = resolve_profiles(config, args)?;
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let file = load_config_file(args.config.as_deref(), &cwd)?;
+    let profiles = resolve_profiles(config, args, file.as_ref(), &cwd)?;
     match args.command.as_str() {
         "build" => {
             for p in &profiles {
@@ -395,7 +595,7 @@ fn command(
                         continue;
                     }
                 };
-                let Some(fp) = &artifact.fingerprint else {
+                let Some(fp) = &artifact.fingerprint() else {
                     let _ = writeln!(err, "{l}{} has no fingerprint — rebuild it", path.display());
                     failed = true;
                     continue;
@@ -421,7 +621,7 @@ fn command(
                     continue;
                 }
                 let live = crate::try_build(registry, &p.options)?.sorted().sdl();
-                let rebuilt = snapshot::materialize_schema(&artifact, &p.options)?
+                let rebuilt = snapshot::materialize_schema(&artifact, registry, &p.options)?
                     .sorted()
                     .sdl();
                 if live != rebuilt {
@@ -473,7 +673,11 @@ pub fn run(config: &CliConfig, argv: &[String], out: &mut dyn Write, err: &mut d
     }
     match command(config, &args, out, err) {
         Ok(code) => code,
-        Err(e) if e.starts_with("unknown profile") || e.starts_with("--all-profiles") => {
+        Err(e)
+            if e.starts_with("unknown profile")
+                || e.starts_with("--all-profiles")
+                || e.starts_with("config file not found") =>
+        {
             let _ = writeln!(err, "gqlize: {e}");
             2
         }

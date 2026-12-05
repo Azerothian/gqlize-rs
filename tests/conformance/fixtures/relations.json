@@ -132,11 +132,10 @@
     {
       "name": "authors with books (unordered)",
       "query": "{ models { Author { total edges { node { name books { total edges { node { title } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "compareOn": {
+        "mysql": "unordered"
+      },
+      "deviation": "MySQL plans this JOIN as a hash join or an index lookup by InnoDB's statistics, which it recalculates in the background, so the JOIN's row order (which orders a JOINed collection) is not fixed on MySQL"
     },
     {
       "name": "books first 1",
@@ -156,9 +155,7 @@
     },
     {
       "name": "books where",
-      "query": "{ models { Author { edges { node { name books(where: { year: { gte: 2000 } }) { total edges { node { title year } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)"
+      "query": "{ models { Author { edges { node { name books(where: { year: { gte: 2000 } }) { total edges { node { title year } } } } } } } }"
     },
     {
       "name": "books count only",
@@ -166,35 +163,19 @@
     },
     {
       "name": "books required",
-      "query": "{ models { Author { total edges { node { name books(required: true) { total edges { node { title } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Author { total edges { node { name books(required: true) { total edges { node { title } } } } } } } }"
     },
     {
       "name": "books required with where",
-      "query": "{ models { Author { total edges { node { name books(required: true, where: { year: { lt: 1990 } }) { total edges { node { title } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Author { total edges { node { name books(required: true, where: { year: { lt: 1990 } }) { total edges { node { title } } } } } } } }"
     },
     {
       "name": "include required default",
-      "query": "{ models { Author(include: [{ books: {} }]) { total edges { node { name } } } } }",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Author(include: [{ books: {} }]) { total edges { node { name } } } } }"
     },
     {
       "name": "include required false",
-      "query": "{ models { Author(include: [{ books: { required: false } }]) { total edges { node { name } } } } }",
-      "dialects": {
-        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
-      }
+      "query": "{ models { Author(include: [{ books: { required: false } }]) { total edges { node { name } } } } }"
     },
     {
       "name": "include with where",
@@ -202,9 +183,7 @@
     },
     {
       "name": "include selected with edges",
-      "query": "{ models { Author(include: [{ books: { where: { year: { gte: 2010 } } } }]) { total edges { node { name books { total edges { node { title } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)"
+      "query": "{ models { Author(include: [{ books: { where: { year: { gte: 2010 } } } }]) { total edges { node { name books { total edges { node { title } } } } } } } }"
     },
     {
       "name": "include separate",
@@ -248,9 +227,7 @@
     },
     {
       "name": "deep nesting",
-      "query": "{ models { Book(first: 2) { edges { node { title author { name books { total edges { node { title } } } } } } } } }",
-      "compare": "unordered",
-      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)"
+      "query": "{ models { Book(first: 2) { edges { node { title author { name books { total edges { node { title } } } } } } } } }"
     }
   ]
 }
