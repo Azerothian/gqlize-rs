@@ -1558,7 +1558,7 @@ dependencies = [
 [[package]]
 name = "ormize"
 version = "0.1.0"
-source = "git+https://github.com/Azerothian/ormize-rs?rev=76664d3e31a59b6d753aaf8b32458b2c55ea2254#76664d3e31a59b6d753aaf8b32458b2c55ea2254"
+source = "git+https://github.com/Azerothian/ormize-rs?rev=bf4c023b0b505d62377ec607103e4e9464631b10#bf4c023b0b505d62377ec607103e4e9464631b10"
 dependencies = [
  "base64 0.22.1",
  "bigdecimal",

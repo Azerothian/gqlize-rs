@@ -1576,6 +1576,9 @@ impl Builder<'_> {
         let m = self.model(model).clone();
         let mut fields = Vec::new();
         let mut filterable: IndexMap<String, String> = IndexMap::new();
+        // PostGIS geometry fields (and methods filtering one) also take
+        // `withinDistance` (ormize's `ST_DWithin` operator)
+        let mut geometry: Vec<String> = Vec::new();
         for (key, f) in &m.fields {
             // `isFieldExposed`: ignored or denied fields are neither filterable
             // nor sortable
@@ -1584,6 +1587,9 @@ impl Builder<'_> {
                 .field_exposed(&m.definition.ignore_fields, model, key)
             {
                 continue;
+            }
+            if f.data_type.name == "GEOMETRY" {
+                geometry.push(key.clone());
             }
             let ty = if f.primary_key || f.foreign_key {
                 "ID".to_string()
@@ -1606,6 +1612,9 @@ impl Builder<'_> {
                 serde_json::Value::String(col) => {
                     if let Some(t) = filterable.get(col).cloned() {
                         filterable.insert(method.clone(), t);
+                        if geometry.contains(col) {
+                            geometry.push(method.clone());
+                        }
                     }
                 }
                 other => {
@@ -1637,6 +1646,13 @@ impl Builder<'_> {
                 }
                 for op in SQL_ARRAY_VALUES.iter().filter(|o| ok(o)) {
                     inner.push(InputValue::new(*op, TypeRef::named(ty).list()));
+                }
+                if geometry.contains(key) && ok("withinDistance") {
+                    inner.push(
+                        InputValue::new("withinDistance", TypeRef::named(ty)).desc(
+                            "Rows within `distance` of `geometry` (PostGIS `ST_DWithin`): an object with a GeoJSON `geometry` and a `distance` in the column's SRID units",
+                        ),
+                    );
                 }
                 self.add(TypeDef::Input {
                     one_of: false,

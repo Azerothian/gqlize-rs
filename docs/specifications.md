@@ -18,7 +18,7 @@ under `tests/conformance/golden` decide, then the tests.
   `17.0.2` (`snapshot::GRAPHQL_VERSION`), Sequelize 6.37.8 and graphql-relay
   0.10.2.
 - **Model layer:** [ormize-rs](https://github.com/Azerothian/ormize-rs),
-  pinned by `rev` (`4e76d85`) in `Cargo.toml` and re-exported as
+  pinned by `rev` (`bf4c023`) in `Cargo.toml` and re-exported as
   `gqlize::ormize`.
 - **Scope:** the GraphQL projection only: schema generation, SDL, a port of
   graphql-js's lexer, parser, validation, coercion, executor and
@@ -237,6 +237,23 @@ the engine (`Engine::with_permission` recomputes it).
 | `BLOB` | `GQLTUpload` |
 | `ENUM` | `<Model><Field>Enum` |
 | anything else | `String`, with a `tracing::warn!` |
+
+**PostGIS geometry** (`["GEOMETRY", "POINT", 3857]`, or a SeaORM column of
+`ColumnType::Custom("geometry(Point, 3857)")`; ormize §6.1). The field is
+`GQLTJson` in output and input types alike, carrying GeoJSON with its `crs`:
+`{"type":"Point","coordinates":[x,y],"crs":{"type":"name","properties":{"name":"EPSG:3857"}}}`.
+ormize writes it with `ST_SetSRID(ST_GeomFromGeoJSON(..), <srid>)` and reads
+it with `ST_AsGeoJSON`, on Postgres only (other backends refuse it:
+`Registry::check_backend`, `try_create_table`, and the reads and writes
+themselves). A geometry field's `GQLTQuery<Model>Where<field>` keeps the
+usual operator list and adds `withinDistance: GQLTJson`
+(`{geometry, distance}`: PostGIS `ST_DWithin`, the distance in the column's
+SRID units), as does an exposed method's `where` borrowing the column.
+ormize answers only null checks (`eq: null`, `ne: null`, `is` / `not`) and
+`withinDistance` on it; any other operator, and ordering by it (the
+`<field>ASC` / `<field>DESC` values stay in `<Model>OrderBy`), is a field
+error naming the column. The database needs `CREATE EXTENSION postgis`,
+from the app's own migration.
 
 gqlize's own scalars (`gqlize_scalar`): `GQLTBigInt`, `IP`, `GQLTJson`,
 `GQLTDate`, `GQLTUpload`, each with gqlize's description. A declared type
@@ -668,7 +685,7 @@ what Sequelize read, following JavaScript's number and string rules:
 | `FLOAT`, `REAL`, `DOUBLE` | JSON numbers as `JSON.stringify` writes them; numeric strings parsed |
 | `BOOLEAN` | `1`/`0` → `true`/`false` |
 | `DATE` | stored text → `toISOString()` (`YYYY-MM-DDTHH:MM:SS.mmmZ`) |
-| `JSON`, `JSONB` | numbers normalised as `JSON.stringify` prints them |
+| `JSON`, `JSONB`, `GEOMETRY` | numbers normalised as `JSON.stringify` prints them |
 | string types | numbers become `String(n)` |
 
 Null stays null. `iso_date` reads the date and time, cuts fractional seconds
@@ -1089,6 +1106,12 @@ From ROADMAP.md and the code:
   are the rows `after` returned, where gqlize runs `after` and ignores its
   result. They differ only for an `after` that drops a row or changes its
   key.
+- **PostGIS geometry** (§4.5): gqlize maps Sequelize `GEOMETRY` to
+  `GQLTJson` with every operator; gqlize-rs adds `withinDistance` to a
+  geometry field's where input, and ormize refuses the other operators
+  (bar null checks) and ordering at run time. Postgres only. No conformance
+  golden covers it (the real gqlize's goldens have no geometry column);
+  `tests/geometry.rs` does.
 - Unsupported gqlize options are simply absent from `SchemaOptions` (it is
   "the subset supported").
 
@@ -1122,6 +1145,7 @@ types as `{"$type": "Int!"}`; the matching Rust closures live in
 | `tests/cli.rs` | `build` / `print` / `check` with messages and exit codes, `-v`, usage errors, the config file |
 | `tests/read_cache.rs` | Cached finds and counts until a write; `vary`, hook bypass, size limit; tags following relationships |
 | `tests/rls_pg.rs` | Policies from `rls` declarations (installed with `rls:sql` DDL) enforced by Postgres per request role and settings; an `RlsConfig` with no RLS model still running requests (and methods) as the role; a failed mutation method rolled back while sibling fields keep their writes; an entry the database fails rolling back alone; an aborted transaction reported (`GQLIZE_PG_URL`) |
+| `tests/geometry.rs` | PostGIS columns (§4.5): the field is `GQLTJson` and its where input has `withinDistance` (no database); with `GQLIZE_PG_URL` (a server with PostGIS available; the test creates the extension in its own database), GeoJSON round-trips byte for byte through create (variables, literals, a nested create), reads, `withinDistance` and null filters, and update, and equality filters and ordering by the column fail with ormize's messages |
 | unit tests | lexer / parser messages, value printing (`gql`), codecs against goldens, JS number strings and ISO dates with UTC offsets (`values`) |
 
 The Postgres and MySQL runs create and drop a database per test and skip

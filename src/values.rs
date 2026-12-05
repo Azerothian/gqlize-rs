@@ -86,7 +86,8 @@ pub fn serialize(t: &DataType, v: Value) -> Value {
             Value::String(s) => Value::String(crate::values::iso_date(&s).unwrap_or(s)),
             other => other,
         },
-        "JSON" | "JSONB" => normalize_numbers(v),
+        // GEOMETRY: the GeoJSON ormize reads (PostGIS, `ST_AsGeoJSON`)
+        "JSON" | "JSONB" | "GEOMETRY" => normalize_numbers(v),
         _ => match v {
             // `String` fields over numbers (STRING columns holding numeric text)
             Value::Number(n) if is_string_type(t) => {
