@@ -18,7 +18,6 @@ use gqlize::engine::Engine;
 use gqlize::exec::{Executor, Request};
 use gqlize::{Models, SchemaOptions};
 use ormize::describe;
-use ormize::entity::Db;
 use ormize::read::to_columns;
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection};
 use serde_json::{json, Value};
@@ -126,9 +125,10 @@ async fn main() {
             .unwrap(),
     );
     let backend = conn.get_database_backend();
+    let pool = ormize::adapter::sea_orm::pool(conn.clone());
     for name in ["Item", "Task"] {
         let m = registry.model(name).unwrap();
-        conn.execute(&m.entity.as_ref().unwrap().0.create_table(backend))
+        conn.execute(&m.entity.as_ref().unwrap().0.create_table(backend.into()))
             .await
             .unwrap();
     }
@@ -145,7 +145,7 @@ async fn main() {
             .as_ref()
             .unwrap()
             .0
-            .insert(Db::Conn(&conn), cols)
+            .insert(&*pool, cols)
             .await
             .unwrap();
     }
@@ -159,7 +159,7 @@ async fn main() {
                 .as_ref()
                 .unwrap()
                 .0
-                .insert(Db::Conn(&conn), cols)
+                .insert(&*pool, cols)
                 .await
                 .unwrap();
         }

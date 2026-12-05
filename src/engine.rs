@@ -85,6 +85,8 @@ pub struct ConnPage {
 pub struct Engine {
     pub registry: Arc<Registry>,
     pub conn: DatabaseConnection,
+    /// `conn` as ormize's adapter connection (what its reads and writes run on).
+    pub pool: ormize::adapter::Pool,
     /// gqlize's `options.permission` (gates re-checked per request, `scope`).
     pub permission: Option<Arc<dyn Permission>>,
     /// The models the schema publishes (the folded `model` gate).
@@ -446,6 +448,7 @@ impl Engine {
         let visible = registry.models.keys().cloned().collect();
         Engine {
             registry,
+            pool: ormize::adapter::sea_orm::pool(conn.clone()),
             conn,
             permission: None,
             visible,
@@ -522,7 +525,7 @@ impl Engine {
     }
 
     fn reader(&self) -> Reader<'_> {
-        Reader::new(&self.registry, self.conn.get_database_backend())
+        Reader::new(&self.registry, self.pool.backend())
     }
 
     fn ids(&self, report_as: Option<&str>) -> GlobalIds<'_> {
@@ -542,8 +545,8 @@ impl Engine {
     /// The connection a request reads through: its RLS transaction, if any.
     fn db_for<'a>(&'a self, sc: &'a ScopeCx) -> Db<'a> {
         match &sc.txn {
-            Some(t) => Db::Txn(t),
-            None => Db::Conn(&self.conn),
+            Some(t) => t.connection(),
+            None => &*self.pool,
         }
     }
 
@@ -1993,7 +1996,7 @@ impl Engine {
             args: args.clone(),
             context: sc.context.clone(),
             row: row.map(|r| r.row.clone()),
-            conn: self.conn.clone(),
+            conn: self.pool.clone(),
             registry: self.registry.clone(),
         };
         f(call).await.map_err(orm_error)
@@ -2095,8 +2098,8 @@ impl Engine {
         let ids = self.ids(Some(model));
         let writer = Writer {
             registry: &self.registry,
-            backend: self.conn.get_database_backend(),
-            conn: &self.conn,
+            backend: self.pool.backend(),
+            conn: &*self.pool,
             keys: &ids,
             scope: Some(sc),
             args: Value::Object(args.clone()),
@@ -2132,8 +2135,8 @@ impl Engine {
         let ids = self.ids(Some(model));
         let writer = Writer {
             registry: &self.registry,
-            backend: self.conn.get_database_backend(),
-            conn: &self.conn,
+            backend: self.pool.backend(),
+            conn: &*self.pool,
             keys: &ids,
             scope: Some(sc),
             args: Value::Object(args.clone()),
@@ -2164,8 +2167,8 @@ impl Engine {
         let ids = self.ids(None);
         let writer = Writer {
             registry: &self.registry,
-            backend: self.conn.get_database_backend(),
-            conn: &self.conn,
+            backend: self.pool.backend(),
+            conn: &*self.pool,
             keys: &ids,
             scope: Some(sc),
             args: Value::Object(args.clone()),

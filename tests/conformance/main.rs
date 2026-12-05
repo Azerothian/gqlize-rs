@@ -297,7 +297,6 @@ fn where_operators_definitions_sdl() {
 mod extend {
     use super::*;
     use gqlize::ExtendField;
-    use ormize::entity::Db;
     use ormize::read::ListQuery;
     use serde_json::json;
 
@@ -319,12 +318,9 @@ mod extend {
         o.extend_query.insert(
             "taskCount".into(),
             ExtendField::new("Int!", |c| async move {
-                let reader = ormize::read::Reader::new(
-                    &c.registry,
-                    sea_orm::ConnectionTrait::get_database_backend(&c.conn),
-                );
+                let reader = ormize::read::Reader::new(&c.registry, c.pool.backend());
                 let n = reader
-                    .count(Db::Conn(&c.conn), "Task", &ListQuery::default())
+                    .count(&*c.pool, "Task", &ListQuery::default())
                     .await
                     .map_err(|e| e.message)?;
                 Ok(json!(n))
@@ -340,8 +336,8 @@ mod extend {
             ExtendField::new("Int", |c| async move {
                 let writer = ormize::write::Writer {
                     registry: &c.registry,
-                    backend: sea_orm::ConnectionTrait::get_database_backend(&c.conn),
-                    conn: &c.conn,
+                    backend: c.pool.backend(),
+                    conn: &*c.pool,
                     keys: &ormize::write::RawKeys,
                     scope: None,
                     args: serde_json::Value::Null,
@@ -349,7 +345,7 @@ mod extend {
                 let entry =
                     json!({ "where": { "done": { "eq": true } }, "input": { "done": false } });
                 let rows = writer
-                    .update(Db::Conn(&c.conn), "Task", &entry)
+                    .update(&*c.pool, "Task", &entry)
                     .await
                     .map_err(|e| e.message)?;
                 Ok(json!(rows.len()))

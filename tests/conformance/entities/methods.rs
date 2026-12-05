@@ -4,7 +4,6 @@
 use gqlize::Models;
 use ormize::definition::{ExposedMethod, MethodType};
 use ormize::describe;
-use ormize::entity::Db;
 use ormize::read::ListQuery;
 use ormize::write::{RawKeys, Writer};
 use serde_json::{json, Value};
@@ -28,7 +27,7 @@ pub fn models() -> Models {
                     |c| async move {
                         let done = c.args.get("done").cloned().filter(|v| !v.is_null()).unwrap_or(json!(true));
                         let q = ListQuery { where_: by("done", done), ..Default::default() };
-                        Ok(json!(c.reader().count(Db::Conn(&c.conn), "Task", &q).await?))
+                        Ok(json!(c.reader().count(&*c.conn, "Task", &q).await?))
                     },
                 )
                 .class_method(
@@ -41,7 +40,7 @@ pub fn models() -> Models {
                             order: vec![("id".into(), false)],
                             ..Default::default()
                         };
-                        let rows = c.reader().list(Db::Conn(&c.conn), "Task", &q).await?;
+                        let rows = c.reader().list(&*c.conn, "Task", &q).await?;
                         Ok(Value::Array(rows.into_iter().map(Value::Object).collect()))
                     },
                 )
@@ -51,7 +50,7 @@ pub fn models() -> Models {
                     ExposedMethod::returns(MethodType::model("Task")),
                     |c| async move {
                         let q = ListQuery { limit: Some(1), ..Default::default() };
-                        let rows = c.reader().list(Db::Conn(&c.conn), "Task", &q).await?;
+                        let rows = c.reader().list(&*c.conn, "Task", &q).await?;
                         Ok(rows.into_iter().next().map(Value::Object).unwrap_or(Value::Null))
                     },
                 )
@@ -63,15 +62,15 @@ pub fn models() -> Models {
                         let writer = Writer {
                             registry: &c.registry,
                             backend: c.reader().backend,
-                            conn: &c.conn,
+                            conn: &*c.conn,
                             keys: &RawKeys,
                             scope: None,
                             args: serde_json::Value::Null,
                         };
                         let entry = json!({ "where": { "name": { "eq": c.args["from"] } }, "input": { "name": c.args["to"] } });
-                        writer.update(Db::Conn(&c.conn), "Task", &entry).await?;
+                        writer.update(&*c.conn, "Task", &entry).await?;
                         let q = ListQuery { where_: by("name", c.args["to"].clone()), ..Default::default() };
-                        Ok(json!(c.reader().count(Db::Conn(&c.conn), "Task", &q).await?))
+                        Ok(json!(c.reader().count(&*c.conn, "Task", &q).await?))
                     },
                 )
                 .class_method_comment("countDone", "How many tasks are done")

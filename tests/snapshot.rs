@@ -75,7 +75,7 @@ async fn artifacts_load_and_go_stale() {
             .as_ref()
             .unwrap()
             .0
-            .create_table(conn.get_database_backend()),
+            .create_table(conn.get_database_backend().into()),
     )
     .await
     .unwrap();

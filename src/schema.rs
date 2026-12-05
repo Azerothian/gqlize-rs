@@ -113,6 +113,8 @@ pub struct ExtendCall {
     pub args: serde_json::Map<String, serde_json::Value>,
     pub context: serde_json::Value,
     pub conn: sea_orm::DatabaseConnection,
+    /// `conn` as ormize's adapter connection (for its readers and writers).
+    pub pool: ormize::adapter::Pool,
     pub registry: Arc<Registry>,
 }
 

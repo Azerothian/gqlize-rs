@@ -12,8 +12,11 @@ Proven by differential tests against gqlize `1da6332`
   relation, comments, ignored fields, renames, paranoid, timestamps). The
   gqlize registry is derived from the entities. gqlize-style JSON definitions
   are still read (fixtures; `Registry::new`) and must print the same SDL.
-- **SeaORM queries throughout**: every read and write goes through SeaORM's
-  query API (`DynEntity`), on any SeaORM backend (SQLite, Postgres, MySQL).
+- **Queries through ormize's adapters**: every read and write is a
+  sea-query statement run on an `ormize::adapter::Connection`; gqlize-rs
+  runs on SeaORM's (`Engine::new` takes a `DatabaseConnection` and keeps it
+  as `Engine::pool`), on SQLite, Postgres or MySQL. Extend resolvers get
+  both (`ExtendCall::conn`, `ExtendCall::pool`).
 - **Split like gqlize/ormize**: the GraphQL-free model layer (registry,
   filters, reads, the mutation engine, permissions, scopes, RLS, hooks) lives
   in [ormize-rs](https://github.com/Azerothian/ormize-rs) (`ormize`); gqlize-rs is only the GraphQL projection

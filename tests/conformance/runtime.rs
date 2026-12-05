@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use gqlize::engine::Engine;
 use gqlize::Models;
-use ormize::entity::Db;
 use ormize::read::to_columns;
 use sea_orm::{ConnectOptions, ConnectionTrait, Database};
 use serde_json::Value;
@@ -170,8 +169,14 @@ async fn run_on(
 ) {
     let registry = Arc::new(models.registry().expect("registry"));
     let backend = conn.get_database_backend();
+    let pool = ormize::adapter::sea_orm::pool(conn.clone());
     for m in registry.models.values() {
-        let stmt = m.entity.as_ref().expect("entity").0.create_table(backend);
+        let stmt = m
+            .entity
+            .as_ref()
+            .expect("entity")
+            .0
+            .create_table(backend.into());
         conn.execute(&stmt).await.expect("create table");
     }
     // plain belongsToMany join tables (no model of their own)
@@ -186,7 +191,7 @@ async fn run_on(
         }
     }
     for e in joins.values() {
-        conn.execute(&e.0.create_table(backend))
+        conn.execute(&e.0.create_table(backend.into()))
             .await
             .expect("create join table");
     }
@@ -209,7 +214,7 @@ async fn run_on(
                 .as_ref()
                 .unwrap()
                 .0
-                .insert(Db::Conn(&conn), cols)
+                .insert(&*pool, cols)
                 .await
                 .expect("seed insert");
         }

@@ -74,7 +74,7 @@ async fn setup(options: CacheOptions) -> (Executor, DatabaseConnection) {
                 .as_ref()
                 .unwrap()
                 .0
-                .create_table(conn.get_database_backend()),
+                .create_table(conn.get_database_backend().into()),
         )
         .await
         .unwrap();

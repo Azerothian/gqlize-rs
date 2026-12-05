@@ -91,7 +91,7 @@ async fn policies_follow_the_request() {
                 .as_ref()
                 .unwrap()
                 .0
-                .create_table(conn.get_database_backend()),
+                .create_table(conn.get_database_backend().into()),
         )
         .await
         .unwrap();

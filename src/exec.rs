@@ -740,6 +740,7 @@ impl Executor {
             args,
             context: req.context.clone(),
             conn: self.engine.conn.clone(),
+            pool: self.engine.pool.clone(),
             registry: self.engine.registry.clone(),
         };
         let events = (subscribe.0)(call)
@@ -822,8 +823,8 @@ impl Executor {
         // Postgres row-level security: the whole request runs in one
         // transaction opened with the request's settings and role
         let rls_txn = match (self.engine.rls_active(), &self.engine.rls) {
-            (true, Some(config)) => match config.begin(&self.engine.conn, &req.context).await {
-                Ok(t) => Some(Arc::new(t)),
+            (true, Some(config)) => match config.begin(&*self.engine.pool, &req.context).await {
+                Ok(t) => Some(Arc::<dyn ormize::adapter::Transaction>::from(t)),
                 Err(e) => {
                     return (
                         Response {
@@ -961,9 +962,9 @@ impl Executor {
             });
             (data, errors, inc)
         };
-        if let Some(t) = rls_txn.and_then(|t| Arc::try_unwrap(t).ok()) {
+        if let Some(t) = rls_txn {
             if let Err(e) = t.commit().await {
-                errors.push(GqlError::new(ormize::OrmError::from(e).message));
+                errors.push(GqlError::new(e.message));
             }
             // writes on the transaction: invalidated again now it has committed
             let written =
@@ -1457,6 +1458,7 @@ async fn resolve<'a>(
                 args: args.clone(),
                 context: cx.scope.context.clone(),
                 conn: engine.conn.clone(),
+                pool: engine.pool.clone(),
                 registry: engine.registry.clone(),
             };
             let v = (f.0)(call).await.map_err(Error::new)?;
