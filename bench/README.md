@@ -21,6 +21,13 @@ query took), so `mem` (resident memory before, peak and after, from
 `/proc/self/status`, the peak reset per query through `clear_refs`) is that
 query's alone.
 
+SQLite runs on a WAL file in a tmpfs of each run's own, with a pool of
+connections on both sides; gqlize also gets a busy timeout per connection,
+`BEGIN IMMEDIATE` and `UV_THREADPOOL_SIZE=64`, without which its concurrent
+writes fail (`SQLITE_BUSY`). `SQLITE=memory` runs it in memory on one
+connection instead, where gqlize fails every concurrent mutation (Sequelize
+shares one connection for `:memory:`, transactions included).
+
 Read replicas: `bench/pg-replicas.sh up` starts a throwaway primary with two
 synchronous streaming replicas (`synchronous_commit = remote_apply`) and
 prints their URLs; `BENCH_PG_REPLICAS=<replica>,<replica>` sends reads to

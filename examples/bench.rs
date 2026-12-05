@@ -19,6 +19,9 @@
 //! servers streaming from BENCH_PG's) sends reads to them
 //! (`Engine::with_read_replicas`, on the same adapter).
 //!
+//! `BENCH_SQLITE_FILE=<path>`: SQLite on that file (WAL, a pool of
+//! `BENCH_POOL` connections) instead of in memory.
+//!
 //! `mem` (Linux): the process's resident memory before a query's runs, its
 //! peak over them (the kernel's high-water mark, reset per query) and after
 //! them, in MiB.
@@ -135,17 +138,33 @@ async fn main() {
                     db,
                 )
             }
-            None => {
-                // one connection: each in-memory SQLite connection is its own database
-                let mut o = ConnectOptions::new("sqlite::memory:");
-                o.max_connections(1).sqlx_logging(false);
-                (
-                    "sqlite",
-                    Database::connect(o).await.unwrap(),
-                    None,
-                    String::new(),
-                )
-            }
+            None => match std::env::var("BENCH_SQLITE_FILE")
+                .ok()
+                .filter(|f| !f.is_empty())
+            {
+                // a SQLite file (WAL): a pool of connections, each waiting on a
+                // locked database (sqlx's 5 s busy timeout)
+                Some(file) => {
+                    let mut o = ConnectOptions::new(format!("sqlite://{file}?mode=rwc"));
+                    o.max_connections(pool_size).sqlx_logging(false);
+                    let conn = Database::connect(o).await.unwrap();
+                    conn.execute_unprepared("PRAGMA journal_mode = WAL")
+                        .await
+                        .unwrap();
+                    ("sqlite", conn, None, file)
+                }
+                None => {
+                    // one connection: each in-memory SQLite connection is its own database
+                    let mut o = ConnectOptions::new("sqlite::memory:");
+                    o.max_connections(1).sqlx_logging(false);
+                    (
+                        "sqlite",
+                        Database::connect(o).await.unwrap(),
+                        None,
+                        String::new(),
+                    )
+                }
+            },
         };
 
     let adapter = std::env::var("BENCH_ADAPTER").unwrap_or_else(|_| "seaorm-entities".into());
@@ -162,7 +181,11 @@ async fn main() {
     });
     let pool: Pool = match adapter.as_str() {
         "seaorm-entities" | "seaorm" => ormize::adapter::sea_orm::pool(conn.clone()),
-        "diesel" => diesel_pool(dialect, admin.is_some().then_some(&db), pool_size),
+        "diesel" => diesel_pool(
+            dialect,
+            (admin.is_some() || !db.is_empty()).then_some(&db),
+            pool_size,
+        ),
         other => panic!("unknown BENCH_ADAPTER {other}"),
     };
     let backend = pool.backend();
@@ -323,6 +346,11 @@ fn diesel_pool(dialect: &str, db: Option<&String>, size: u32) -> Pool {
                 .build(ConnectionManager::<diesel::PgConnection>::new(url))
                 .unwrap();
             Arc::new(DieselPool::new(p))
+        }
+        // the SeaORM side's file (ormize's Diesel connect: foreign keys and a
+        // 5 s busy timeout on each connection)
+        ("sqlite", Some(file)) => {
+            ormize::adapter::diesel::connect::<diesel::SqliteConnection>(file).unwrap()
         }
         _ => {
             let p = R2d2::builder()

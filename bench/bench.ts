@@ -10,7 +10,10 @@
  * BENCH_PG=postgres://user:pass@host:port runs on Postgres (a database of its
  * own, dropped afterwards); otherwise SQLite in memory. BENCH_PG_REPLICAS
  * (comma-separated postgres:// servers streaming from BENCH_PG's) sends reads
- * to them: Sequelize's `replication` option.
+ * to them: Sequelize's `replication` option. BENCH_SQLITE_FILE=<path> runs
+ * SQLite on that file, set up for concurrent writers: WAL, a 5 s busy timeout
+ * on each connection, `BEGIN IMMEDIATE` (run Node with UV_THREADPOOL_SIZE
+ * above the concurrency: node-sqlite3 waits on a lock on a pool thread).
  *
  * `mem` (Linux): the process's resident memory before a query's runs, its peak
  * over them (the kernel's high-water mark, reset per query) and after them,
@@ -56,7 +59,15 @@ async function main() {
   const w = JSON.parse(readFileSync(process.argv[2], "utf8"));
   const orm: Json = new Ormize({});
   let dialect = "sqlite";
-  let connection: Json = { dialect: "sqlite", storage: ":memory:", logging: false };
+  // BENCH_SQLITE_FILE: a SQLite file (WAL) instead of an in-memory database
+  // (Sequelize shares one connection among everything on `:memory:`,
+  // transactions included, so concurrent transactions collide there)
+  const file = process.env.BENCH_PG ? undefined : process.env.BENCH_SQLITE_FILE;
+  let connection: Json = { dialect: "sqlite", storage: file || ":memory:", logging: false };
+  // a deferred BEGIN takes the write lock only at its first write, so two
+  // transactions that read first deadlock (SQLite fails one at once rather
+  // than wait): take it up front
+  if (file) connection.transactionType = "IMMEDIATE";
   let dropDb: (() => Promise<void>) | undefined;
   if (process.env.BENCH_PG) {
     dialect = "postgres";
@@ -83,7 +94,27 @@ async function main() {
       connection.replication = { write: server(url), read: replicas.map((r) => server(new URL(r))) };
     }
   }
-  orm.registerAdapter(new SequelizeAdapter({}, connection), "sqlite");
+  const adapter: Json = new SequelizeAdapter({}, connection);
+  if (file) {
+    // what a SQLite deployment sets: wait on a locked database (5 s, sqlx's
+    // default) rather than fail, and WAL (readers beside a writer). Sequelize
+    // opens a connection per transaction on a file, without running hooks:
+    // configure each as it opens.
+    const cm: Json = adapter.sequelize.connectionManager;
+    const getConnection = cm.getConnection.bind(cm);
+    const seen = new WeakSet<object>();
+    cm.getConnection = async (options: Json) => {
+      const conn: Json = await getConnection(options);
+      if (!seen.has(conn)) {
+        seen.add(conn);
+        conn.configure("busyTimeout", 5000);
+        await new Promise<void>((resolve, reject) =>
+          conn.run("PRAGMA journal_mode = WAL", (err: unknown) => (err ? reject(err) : resolve())));
+      }
+      return conn;
+    };
+  }
+  orm.registerAdapter(adapter, "sqlite");
   for (const def of w.definitions) await orm.addDefinition(definition(def));
   await orm.initialise();
   await orm.sync();

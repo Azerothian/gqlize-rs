@@ -12,6 +12,13 @@
 # path. CPUS / MEMORY set the limits (default 4 / 8g). ADAPTERS lists the
 # gqlize-rs runs (`BENCH_ADAPTER`s; default `seaorm-entities seaorm diesel`);
 # the Diesel build links libpq and libsqlite3, so RS_IMAGE needs them.
+#
+# SQLite runs on a file in a tmpfs of each run's own (WAL, a pool of
+# connections; for gqlize also a busy timeout, `BEGIN IMMEDIATE` and a libuv
+# pool above the concurrency, without which its concurrent writes fail).
+# SQLITE=memory runs it in memory instead (one connection), where gqlize
+# fails every concurrent mutation: Sequelize shares one connection for
+# `:memory:`, transactions included.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
@@ -19,6 +26,10 @@ src=${GQLIZE_SRC:?set GQLIZE_SRC to a gqlize checkout}
 image=${NODE_IMAGE:-node:24-bookworm}
 cpus=${CPUS:-4}; mem=${MEMORY:-8g}
 dialect=sqlite; [ -n "${BENCH_PG:-}" ] && dialect=postgres
+sqlite_args=()
+if [ -z "${BENCH_PG:-}" ] && [ "${SQLITE:-file}" = file ]; then
+  sqlite_args=(--tmpfs "/data:uid=$(id -u)" -e BENCH_SQLITE_FILE=/data/bench.sqlite -e UV_THREADPOOL_SIZE=64)
+fi
 [ -n "${BENCH_PG:-}" ] && [ -n "${BENCH_PG_REPLICAS:-}" ] && dialect=postgres-replicas
 out="$here/results"; mkdir -p "$out"
 
@@ -35,7 +46,7 @@ echo "gqlize (js) on $dialect..." >&2
 for q in "${queries[@]}"; do
   docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" \
     -v "$src:/src:ro" -v "$here:/bench:ro" -e HOME=/tmp -e BENCH_PG="${BENCH_PG:-}" \
-    -e BENCH_PG_REPLICAS="${BENCH_PG_REPLICAS:-}" -e BENCH_ONLY="$q" -e NODE_ENV=production \
+    -e BENCH_PG_REPLICAS="${BENCH_PG_REPLICAS:-}" -e BENCH_ONLY="$q" -e NODE_ENV=production "${sqlite_args[@]}" \
     -e NODE_PATH=/src/packages/gqlize/node_modules:/src/examples/gqlize-basic/node_modules \
     -w /src/packages/gqlize "$image" \
     ./node_modules/.bin/tsx /bench/bench.ts /bench/workload.json >> "$out/$dialect-js.jsonl"
@@ -46,7 +57,7 @@ for adapter in $adapters; do
   echo "gqlize-rs ($adapter) on $dialect..." >&2
   : > "$out/$dialect-rs-$adapter.jsonl"
   for q in "${queries[@]}"; do
-    ${RUN_RS:-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" -v "$(dirname "$bin"):/b:ro" -v "$here:/bench:ro" -e BENCH_PG="${BENCH_PG:-}" -e BENCH_PG_REPLICAS="${BENCH_PG_REPLICAS:-}" -e BENCH_ADAPTER="$adapter" -e BENCH_ONLY="$q" ${RS_IMAGE:-debian:bookworm-slim} /b/bench} /bench/workload.json \
+    ${RUN_RS:-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" -v "$(dirname "$bin"):/b:ro" -v "$here:/bench:ro" -e BENCH_PG="${BENCH_PG:-}" -e BENCH_PG_REPLICAS="${BENCH_PG_REPLICAS:-}" -e BENCH_ADAPTER="$adapter" -e BENCH_ONLY="$q" "${sqlite_args[@]}" ${RS_IMAGE:-debian:bookworm-slim} /b/bench} /bench/workload.json \
       >> "$out/$dialect-rs-$adapter.jsonl"
   done
   rs_out+=("$out/$dialect-rs-$adapter.jsonl")

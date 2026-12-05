@@ -18,7 +18,7 @@ ADAPTERS = [
     ("diesel", "gqlize-rs · Diesel"),
 ]
 SETUPS = [
-    ("sqlite", "SQLite (in memory, one connection)"),
+    ("sqlite", "SQLite (a WAL file on tmpfs, pool of 10)"),
     ("postgres", "Postgres (pool of 10)"),
     ("postgres-replicas", "Postgres, reads on 2 synchronous replicas"),
 ]
