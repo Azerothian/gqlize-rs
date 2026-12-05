@@ -1,0 +1,412 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "syntax eof",
+      "query": "{"
+    },
+    {
+      "name": "syntax empty selection",
+      "query": "{}"
+    },
+    {
+      "name": "syntax bad token",
+      "query": "{ models { Task(where: { name: { eq: 'x' } }) { total } } }"
+    },
+    {
+      "name": "syntax trailing name",
+      "query": "query { models { Task { total } } } extra"
+    },
+    {
+      "name": "non executable",
+      "query": "type Foo { a: Int } { models { Task { total } } }"
+    },
+    {
+      "name": "unique operation names",
+      "query": "query A { models { Task { total } } } query A { models { Item { total } } }"
+    },
+    {
+      "name": "lone anonymous",
+      "query": "{ models { Task { total } } } query B { models { Item { total } } }"
+    },
+    {
+      "name": "multiple ops no name",
+      "query": "query A { models { Task { total } } } query B { models { Item { total } } }"
+    },
+    {
+      "name": "unknown field",
+      "query": "{ models { Task { total edgez } } }"
+    },
+    {
+      "name": "unknown field suggestion",
+      "query": "{ models { Taks { total } } }"
+    },
+    {
+      "name": "unknown root field",
+      "query": "{ modls { Task { total } } }"
+    },
+    {
+      "name": "scalar with selection",
+      "query": "{ models { Task { total { a } } } }"
+    },
+    {
+      "name": "object without selection",
+      "query": "{ models { Task } }"
+    },
+    {
+      "name": "leaf on edge node",
+      "query": "{ models { Task { edges { node } } } }"
+    },
+    {
+      "name": "unknown argument",
+      "query": "{ models { Task(frist: 1) { total } } }"
+    },
+    {
+      "name": "unknown argument on relation",
+      "query": "{ models { Task { edges { node { item(deleted: INCLUDE) { label } } } } } }"
+    },
+    {
+      "name": "duplicate argument",
+      "query": "{ models { Task(first: 1, first: 2) { total } } }"
+    },
+    {
+      "name": "missing required argument",
+      "query": "{ node { id } }"
+    },
+    {
+      "name": "wrong scalar",
+      "query": "{ models { Task(first: \"one\") { total } } }"
+    },
+    {
+      "name": "wrong enum",
+      "query": "{ models { Task(orderBy: [nameDOWN]) { total } } }"
+    },
+    {
+      "name": "enum as string",
+      "query": "{ models { Task(orderBy: [\"nameASC\"]) { total } } }"
+    },
+    {
+      "name": "unknown input field",
+      "query": "{ models { Task(where: { nam: { eq: \"x\" } }) { total } } }"
+    },
+    {
+      "name": "unknown operator",
+      "query": "{ models { Task(where: { name: { equals: \"x\" } }) { total } } }"
+    },
+    {
+      "name": "duplicate input field",
+      "query": "{ models { Task(where: { name: { eq: \"a\", eq: \"b\" } }) { total } } }"
+    },
+    {
+      "name": "required input field",
+      "query": "mutation { models { Task(create: [{ done: true }]) { id } } }"
+    },
+    {
+      "name": "int overflow",
+      "query": "{ models { Task(first: 99999999999) { total } } }"
+    },
+    {
+      "name": "float for int",
+      "query": "{ models { Task(first: 1.5) { total } } }"
+    },
+    {
+      "name": "null for non-null arg",
+      "query": "{ node(id: null) { id } }"
+    },
+    {
+      "name": "boolean for id list",
+      "query": "{ models { Task(where: { id: { in: [true] } }) { total } } }"
+    },
+    {
+      "name": "unknown fragment",
+      "query": "{ models { Task { ...Nope } } }"
+    },
+    {
+      "name": "unused fragment",
+      "query": "fragment F on TaskList { total } { models { Task { total } } }"
+    },
+    {
+      "name": "fragment on scalar",
+      "query": "fragment F on String { length } { models { Task { ...F } } }"
+    },
+    {
+      "name": "unknown fragment type",
+      "query": "fragment F on Nope { a } { models { Task { ...F } } }"
+    },
+    {
+      "name": "impossible spread",
+      "query": "fragment F on ItemList { total } { models { Task { ...F } } }"
+    },
+    {
+      "name": "fragment cycle",
+      "query": "fragment A on TaskList { ...B } fragment B on TaskList { ...A } { models { Task { ...A } } }"
+    },
+    {
+      "name": "duplicate fragment",
+      "query": "fragment F on TaskList { total } fragment F on TaskList { total } { models { Task { ...F } } }"
+    },
+    {
+      "name": "inline fragment ok",
+      "query": "{ models { Task { ... on TaskList { total } } } }"
+    },
+    {
+      "name": "inline fragment bad type",
+      "query": "{ models { Task { ... on ItemList { total } } } }"
+    },
+    {
+      "name": "node fragment",
+      "query": "{ node(id: \"VGFzazox\") { id ... on Task { name } ... on Item { label } } }"
+    },
+    {
+      "name": "undefined variable",
+      "query": "{ models { Task(first: $n) { total } } }"
+    },
+    {
+      "name": "unused variable",
+      "query": "query Q($n: Int) { models { Task { total } } }"
+    },
+    {
+      "name": "duplicate variable",
+      "query": "query Q($n: Int, $n: Int) { models { Task(first: $n) { total } } }"
+    },
+    {
+      "name": "non input variable",
+      "query": "query Q($n: TaskList) { models { Task { total } } }"
+    },
+    {
+      "name": "unknown variable type",
+      "query": "query Q($n: Nope) { models { Task { total } } }"
+    },
+    {
+      "name": "variable wrong position",
+      "query": "query Q($n: String) { models { Task(first: $n) { total } } }"
+    },
+    {
+      "name": "variable missing value",
+      "query": "query Q($n: Int!) { models { Task(first: $n) { total } } }"
+    },
+    {
+      "name": "variable wrong value",
+      "query": "query Q($n: Int) { models { Task(first: $n) { total } } }",
+      "variables": {
+        "n": "x"
+      }
+    },
+    {
+      "name": "variable ok",
+      "query": "query Q($n: Int) { models { Task(first: $n) { total edges { node { name } } } } }",
+      "variables": {
+        "n": 1
+      }
+    },
+    {
+      "name": "variable input object bad",
+      "query": "query Q($w: GQLTQueryTaskWhere) { models { Task(where: $w) { total } } }",
+      "variables": {
+        "w": {
+          "nope": 1
+        }
+      }
+    },
+    {
+      "name": "variable default",
+      "query": "query Q($n: Int = 2) { models { Task(first: $n) { edges { node { name } } } } }"
+    },
+    {
+      "name": "unknown directive",
+      "query": "{ models { Task @nope { total } } }"
+    },
+    {
+      "name": "duplicate directive",
+      "query": "{ models { Task @skip(if: false) @skip(if: true) { total } } }"
+    },
+    {
+      "name": "misplaced directive",
+      "query": "query Q @skip(if: true) { models { Task { total } } }"
+    },
+    {
+      "name": "skip include",
+      "query": "{ models { a: Task @skip(if: true) { total } b: Task @include(if: false) { total } c: Task @include(if: true) { total } } }"
+    },
+    {
+      "name": "conflicting aliases",
+      "query": "{ models { Task { x: total x: edges { cursor } } } }"
+    },
+    {
+      "name": "conflicting args",
+      "query": "{ models { a: Task(first: 1) { total } a: Task(first: 2) { total } } }"
+    },
+    {
+      "name": "typename",
+      "query": "{ __typename models { __typename Task { __typename } } }"
+    },
+    {
+      "name": "schema root types",
+      "query": "{ __schema { queryType { name } mutationType { name } subscriptionType { name } } }"
+    },
+    {
+      "name": "type fields",
+      "query": "{ __type(name: \"Task\") { name kind description interfaces { name } fields { name type { kind name ofType { kind name } } } } }"
+    },
+    {
+      "name": "enum values",
+      "query": "{ __type(name: \"TaskOrderBy\") { kind enumValues { name } } }"
+    },
+    {
+      "name": "input fields",
+      "query": "{ __type(name: \"TaskRequiredInput\") { kind inputFields { name type { kind name ofType { name } } } } }"
+    },
+    {
+      "name": "unknown type",
+      "query": "{ __type(name: \"Nope\") { name } }"
+    },
+    {
+      "name": "directives",
+      "query": "{ __schema { directives { name locations args { name } } } }"
+    },
+    {
+      "name": "operation name selects",
+      "query": "query A { models { Task { total } } } query B { models { Item { total } } }",
+      "operationName": "B"
+    },
+    {
+      "name": "unknown operation name",
+      "query": "query A { models { Task { total } } }",
+      "operationName": "Z"
+    },
+    {
+      "name": "subscription unsupported",
+      "query": "subscription S { models { Task { total } } }"
+    },
+    {
+      "name": "schema types order",
+      "query": "{ __schema { types { name kind } } }"
+    },
+    {
+      "name": "possible types",
+      "query": "{ __type(name: \"Node\") { kind interfaces { name } possibleTypes { name } fields { name } } }"
+    },
+    {
+      "name": "field args and defaults",
+      "query": "{ __type(name: \"QueryModels\") { fields(includeDeprecated: true) { name isDeprecated args { name defaultValue type { name kind ofType { name kind ofType { name } } } } } } }"
+    },
+    {
+      "name": "wrapped list type",
+      "query": "{ __type(name: \"TaskList\") { fields { name type { kind name ofType { kind name ofType { kind name ofType { kind name } } } } } } }"
+    },
+    {
+      "name": "int output range",
+      "query": "query ($n: Int) { models { Task(first: $n) { total } } }",
+      "variables": {
+        "n": 99999999999
+      }
+    },
+    {
+      "name": "float variable to int",
+      "query": "query ($n: Int) { models { Task(first: $n) { total } } }",
+      "variables": {
+        "n": 1.5
+      }
+    },
+    {
+      "name": "enum variable bad",
+      "query": "query ($o: [TaskOrderBy]) { models { Task(orderBy: $o) { total } } }",
+      "variables": {
+        "o": [
+          "nameDOWN"
+        ]
+      }
+    },
+    {
+      "name": "list variable coerced from single",
+      "query": "query ($o: [TaskOrderBy]) { models { Task(orderBy: $o, first: 1) { edges { node { name } } } } }",
+      "variables": {
+        "o": "nameDESC"
+      }
+    },
+    {
+      "name": "fragment spread",
+      "query": "query { models { Task { ...F } } } fragment F on TaskList { total }"
+    }
+  ]
+}

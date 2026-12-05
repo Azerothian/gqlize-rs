@@ -1,0 +1,138 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "before": {
+        "$fn": "({ params, type }) => {\n  if (type === 1) { params.where = { [Op.and]: [params.where || {}, { done: false }] }; return params; }\n  if (type === 2) { params.name = params.name + '!'; return params; }\n  if (type === 3) { if (params.name) { params.name = params.name.toUpperCase(); } return params; }\n  if (type === 4) { if (params.name === 'Keep') { throw new Error('cannot delete Keep'); } return params; }\n  return params;\n}"
+      },
+      "after": {
+        "$fn": "({ result, type }) => {\n  if (type === 5) { result.name = result.name + ' *'; }\n  if (type === 2) { result.name = result.name + ' (new)'; }\n  return result;\n}"
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        },
+        {
+          "name": "Keep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "query before filters rows not total",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name done } } } } }",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "nested after only",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label tasks(orderBy: [idASC]) { edges { node { name } } } } } } } }"
+    },
+    {
+      "name": "node of done task",
+      "query": "{ node(id: \"VGFzazoy\") { id ... on Task { name } } }"
+    },
+    {
+      "name": "node of open task",
+      "query": "{ node(id: \"VGFzazox\") { id ... on Task { name } } }"
+    },
+    {
+      "name": "single relation after",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label } } } } }"
+    },
+    {
+      "name": "create before after",
+      "query": "mutation { models { Task(create: [{ name: \"new\" }]) { name } } }"
+    },
+    {
+      "name": "update before",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Sweep\" } }, input: { name: \"mop\" } }]) { name } } }"
+    },
+    {
+      "name": "delete refused",
+      "query": "mutation { models { Task(delete: [{ name: { eq: \"Keep\" } }]) { name } } }"
+    },
+    {
+      "name": "nested create",
+      "query": "mutation { models { Item(update: [{ where: { label: { eq: \"Chores\" } }, input: { tasks: { create: [{ name: \"dust\" }] } } }]) { label tasks(orderBy: [idASC]) { edges { node { name } } } } } }"
+    },
+    {
+      "name": "after",
+      "query": "{ models { Task(orderBy: [idASC], where: { done: { eq: false } }) { total edges { node { name } } } } }"
+    }
+  ]
+}

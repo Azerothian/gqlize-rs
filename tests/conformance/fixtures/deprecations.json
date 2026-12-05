@@ -1,0 +1,161 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ],
+      "deprecated": "Use Writer",
+      "deprecations": {
+        "fields": {
+          "profile": "Profiles are gone",
+          "books": "Use works"
+        }
+      }
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false,
+          "deprecated": "Ignored, the map wins"
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false,
+          "deprecated": "Use published"
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ],
+      "deprecations": {
+        "fields": {
+          "title": "Use name",
+          "authorId": "Use author",
+          "id": ""
+        }
+      }
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "deprecated still queryable",
+      "query": "{ models { Book(orderBy: [yearASC]) { total edges { node { title year } } } } }"
+    },
+    {
+      "name": "introspect deprecated",
+      "query": "{ __type(name: \"Book\") { fields(includeDeprecated: true) { name isDeprecated deprecationReason } } }"
+    },
+    {
+      "name": "enum deprecated",
+      "query": "{ __type(name: \"BookOrderBy\") { enumValues(includeDeprecated: true) { name isDeprecated deprecationReason } } }"
+    }
+  ]
+}

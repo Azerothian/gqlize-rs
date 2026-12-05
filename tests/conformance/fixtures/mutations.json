@@ -1,0 +1,249 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "create one",
+      "query": "mutation { models { Book(create: [{ title: \"Matter\", year: 2008 }]) { id title year authorId } } }"
+    },
+    {
+      "name": "create many",
+      "query": "mutation { models { Book(create: [{ title: \"A\", year: 1 }, { title: \"B\", year: 2 }]) { title } } }"
+    },
+    {
+      "name": "create empty input",
+      "query": "mutation { models { Author(create: [{ books: { create: [{ title: \"Ghost\", year: 3 }] } }]) { id name } } }"
+    },
+    {
+      "name": "create not null violation mid list",
+      "query": "mutation { models { Book(create: [{ title: \"Kept\", year: 4 }, { title: \"Broken\" }]) { title } } }"
+    },
+    {
+      "name": "state after creates",
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { id name profile { bio } books(orderBy: [idASC]) { edges { node { id title year } } } } } } Book(orderBy: [idASC]) { edges { node { id title authorId } } } } }"
+    },
+    {
+      "name": "create with belongsTo create",
+      "query": "mutation { models { Book(create: [{ title: \"Use of Weapons\", year: 1990, author: { create: { name: \"Iain M. Banks\" } } }]) { title author { name } } } }"
+    },
+    {
+      "name": "create with belongsTo set",
+      "query": "mutation { models { Book(create: [{ title: \"Matter 2\", year: 2009, author: { set: { name: { eq: \"Banks\" } } } }]) { title authorId } } }"
+    },
+    {
+      "name": "create with hasMany create",
+      "query": "mutation { models { Author(create: [{ name: \"Wolfe\", books: { create: [{ title: \"Shadow\", year: 1980 }, { title: \"Claw\", year: 1981 }] } }]) { name books(orderBy: [idASC]) { total edges { node { title } } } } } }"
+    },
+    {
+      "name": "create with hasOne create",
+      "query": "mutation { models { Author(create: [{ name: \"Herbert\", profile: { create: { bio: \"Arrakis\" } } }]) { name profile { bio } } } }"
+    },
+    {
+      "name": "update limit",
+      "query": "mutation { models { Book(update: [{ where: { year: { lt: 2000 } }, limit: 2, input: { year: 1999 } }]) { title year } } }"
+    },
+    {
+      "name": "update no match",
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"nope\" } }, input: { year: 1 } }]) { title } } }"
+    },
+    {
+      "name": "update unchanged",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Banks\" } }, input: { name: \"Banks\" } }]) { name } } }"
+    },
+    {
+      "name": "update hasMany add",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Nobody\" } }, input: { books: { add: [{ title: { eq: \"Orphan\" } }] } } }]) { name books { edges { node { title } } } } } }"
+    },
+    {
+      "name": "update hasMany remove",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Nobody\" } }, input: { books: { remove: [{ title: { eq: \"Orphan\" } }] } } }]) { name books { total } } } }"
+    },
+    {
+      "name": "update hasMany set",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Le Guin\" } }, input: { books: { set: [{ title: { eq: \"Lavinia\" } }, { title: { eq: \"Orphan\" } }] } } }]) { name books(orderBy: [idASC]) { edges { node { title } } } } } }"
+    },
+    {
+      "name": "update hasMany update",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Banks\" } }, input: { books: { update: [{ where: { title: { eq: \"Excession\" } }, input: { year: 1997 } }] } } }]) { name books(orderBy: [idASC]) { edges { node { title year } } } } } }"
+    },
+    {
+      "name": "update belongsTo remove",
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { author: { remove: true } } }]) { title authorId } } }"
+    },
+    {
+      "name": "update belongsTo update",
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Excession\" } }, input: { author: { update: { input: { name: \"Iain Banks\" } } } } }]) { title author { name } } } }"
+    },
+    {
+      "name": "update hasOne set",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Iain Banks\" } }, input: { profile: { set: { bio: { eq: \"Anarres\" } } } } }]) { name profile { bio } } } }"
+    },
+    {
+      "name": "state after updates",
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { id name profile { bio } books(orderBy: [idASC]) { edges { node { id title year } } } } } } Book(orderBy: [idASC]) { edges { node { id title authorId } } } } }"
+    },
+    {
+      "name": "select runs nested only",
+      "query": "mutation { models { Author(select: [{ where: { name: { eq: \"Wolfe\" } }, input: { name: \"ignored\", books: { create: [{ title: \"Sword\", year: 1982 }] } } }]) { name books { total } } } }"
+    },
+    {
+      "name": "nested delete is global",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Wolfe\" } }, input: { books: { delete: [{ year: { lt: 1981 } }] } } }]) { name books(orderBy: [idASC]) { edges { node { title } } } } } }"
+    },
+    {
+      "name": "delete filters",
+      "query": "mutation { models { Book(delete: [{ title: { eq: \"A\" } }, { title: { eq: \"B\" } }]) { title } } }"
+    },
+    {
+      "name": "delete no match",
+      "query": "mutation { models { Book(delete: [{ title: { eq: \"nope\" } }]) { title } } }"
+    },
+    {
+      "name": "delete parent sets null",
+      "query": "mutation { models { Author(delete: [{ name: { eq: \"Wolfe\" } }]) { name } } }"
+    },
+    {
+      "name": "argument order fixed",
+      "query": "mutation { models { Book(delete: [{ title: { eq: \"Kept\" } }], create: [{ title: \"Fresh\", year: 5 }], update: [{ where: { title: { eq: \"Fresh\" } }, input: { year: 6 } }]) { title year } } }"
+    },
+    {
+      "name": "serial model fields",
+      "query": "mutation { models { a: Author(create: [{ name: \"Serial\" }]) { name } b: Book(update: [{ where: { title: { eq: \"Fresh\" } }, input: { author: { set: { name: { eq: \"Serial\" } } } } }]) { title author { name } } } }"
+    },
+    {
+      "name": "failing field keeps sibling",
+      "query": "mutation { models { a: Book(create: [{ title: \"No year\" }]) { title } b: Author(create: [{ name: \"After failure\" }]) { name } } }"
+    },
+    {
+      "name": "state at end",
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { id name profile { bio } books(orderBy: [idASC]) { edges { node { id title year } } } } } } Book(orderBy: [idASC]) { edges { node { id title authorId } } } } }"
+    }
+  ]
+}

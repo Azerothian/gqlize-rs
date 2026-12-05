@@ -1,0 +1,152 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "hooks": {
+        "beforeFind": {
+          "$fn": "(options) => { options.where = { [Op.and]: [options.where || {}, { name: { [Op.ne]: 'Hidden' } }] }; }"
+        },
+        "afterFind": {
+          "$fn": "(result) => { const rows = Array.isArray(result) ? result : (result ? [result] : []); for (const r of rows) { if (typeof r.name === 'string') { r.name = r.name + '!'; } } }"
+        },
+        "beforeCount": {
+          "$fn": "(options) => { options.where = { [Op.and]: [options.where || {}, { name: { [Op.ne]: 'Hidden' } }] }; }"
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        },
+        {
+          "name": "Hidden",
+          "itemId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "root list",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { id name } } } } }"
+    },
+    {
+      "name": "count only",
+      "query": "{ models { Task { total } } }"
+    },
+    {
+      "name": "filtered to the hidden row",
+      "query": "{ models { Task(where: { name: { eq: \"Hidden\" } }) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "nested has-many",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label tasks(orderBy: [idASC]) { total edges { node { name } } } } } } } }"
+    },
+    {
+      "name": "nested count only",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label tasks { total } } } } } }"
+    },
+    {
+      "name": "belongs-to from task",
+      "query": "{ models { Task(orderBy: [idASC], first: 1) { edges { node { name item { label } } } } } }"
+    },
+    {
+      "name": "node",
+      "query": "{ a: node(id: \"VGFzazox\") { ... on Task { name } } b: node(id: \"VGFzazo0\") { ... on Task { name } } }"
+    },
+    {
+      "name": "create returns",
+      "query": "mutation { models { Task(create: [{ name: \"New\" }]) { name } } }"
+    },
+    {
+      "name": "update skips the hidden row",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Hidden\" } }, input: { done: true } }]) { name done } } }"
+    },
+    {
+      "name": "update a visible row",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Sweep\" } }, input: { done: true } }]) { name done } } }"
+    },
+    {
+      "name": "delete skips the hidden row",
+      "query": "mutation { models { Task(delete: [{ name: { eq: \"Hidden\" } }]) { name } } }"
+    },
+    {
+      "name": "state after writes",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name done } } } } }"
+    },
+    {
+      "name": "single by belongs-to from item",
+      "query": "{ models { Item(orderBy: [idASC], first: 1) { edges { node { tasks(first: 1, orderBy: [idDESC]) { edges { node { name item { label } } } } } } } } }"
+    }
+  ]
+}

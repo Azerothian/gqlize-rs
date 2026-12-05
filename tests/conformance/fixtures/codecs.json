@@ -1,0 +1,113 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "schema": {
+    "id": {
+      "$fn": "gqlize.prefixIdCodec({ prefixes: { Item: 'itm_', Task: 'tsk_' }, pad: 4 })"
+    },
+    "cursor": {
+      "$fn": "gqlize.plainCursorCodec()"
+    }
+  },
+  "cases": [
+    {
+      "name": "prefixed ids",
+      "query": "{ models { Task(orderBy: [idASC], first: 2) { edges { cursor node { id itemId name } } pageInfo { endCursor } } } }"
+    },
+    {
+      "name": "prefixed node",
+      "query": "{ node(id: \"tsk_0002\") { id ... on Task { name } } }"
+    },
+    {
+      "name": "prefixed filter",
+      "query": "{ models { Task(where: { itemId: { eq: \"itm_0002\" } }) { edges { node { name } } } } }"
+    },
+    {
+      "name": "plain cursor after",
+      "query": "{ models { Task(orderBy: [idASC], after: \"Task:0\") { edges { node { name } } } } }"
+    },
+    {
+      "name": "mismatched type",
+      "query": "{ models { Task(where: { itemId: { eq: \"tsk_0001\" } }) { total } } }"
+    }
+  ]
+}

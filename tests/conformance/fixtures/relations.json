@@ -1,0 +1,256 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "authors with books (unordered)",
+      "query": "{ models { Author { total edges { node { name books { total edges { node { title } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "books first 1",
+      "query": "{ models { Author { edges { node { name books(first: 1) { total edges { cursor node { title } } pageInfo { hasNextPage hasPreviousPage } } } } } } }"
+    },
+    {
+      "name": "books last 1",
+      "query": "{ models { Author { edges { node { name books(last: 1) { total edges { cursor node { title } } pageInfo { hasNextPage hasPreviousPage } } } } } } }"
+    },
+    {
+      "name": "books after cursor",
+      "query": "{ models { Author(first: 1) { edges { node { name books(after: \"WyJCb29rSGFzTWFueUJvb2tzIiwwXQ==\") { total edges { cursor node { title } } pageInfo { hasNextPage hasPreviousPage } } } } } } }"
+    },
+    {
+      "name": "books orderBy desc",
+      "query": "{ models { Author { edges { node { name books(orderBy: [titleDESC]) { edges { node { title } } } } } } } }"
+    },
+    {
+      "name": "books where",
+      "query": "{ models { Author { edges { node { name books(where: { year: { gte: 2000 } }) { total edges { node { title year } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)"
+    },
+    {
+      "name": "books count only",
+      "query": "{ models { Author { edges { node { name books { total } } } } } }"
+    },
+    {
+      "name": "books required",
+      "query": "{ models { Author { total edges { node { name books(required: true) { total edges { node { title } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "books required with where",
+      "query": "{ models { Author { total edges { node { name books(required: true, where: { year: { lt: 1990 } }) { total edges { node { title } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "include required default",
+      "query": "{ models { Author(include: [{ books: {} }]) { total edges { node { name } } } } }",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "include required false",
+      "query": "{ models { Author(include: [{ books: { required: false } }]) { total edges { node { name } } } } }",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "include with where",
+      "query": "{ models { Author(include: [{ books: { where: { year: { gte: 2010 } } } }]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "include selected with edges",
+      "query": "{ models { Author(include: [{ books: { where: { year: { gte: 2010 } } } }]) { total edges { node { name books { total edges { node { title } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)"
+    },
+    {
+      "name": "include separate",
+      "query": "{ models { Author(include: [{ books: { separate: true } }]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "book author single",
+      "query": "{ models { Book { edges { node { title author { name } } } } } }"
+    },
+    {
+      "name": "book author required",
+      "query": "{ models { Book { total edges { node { title author(required: true) { name } } } } } }"
+    },
+    {
+      "name": "author profile hasOne",
+      "query": "{ models { Author { edges { node { name profile { bio } } } } } }"
+    },
+    {
+      "name": "node author",
+      "query": "{ node(id: \"QXV0aG9yOjE=\") { id ... on Author { name } } }"
+    },
+    {
+      "name": "node book",
+      "query": "{ node(id: \"Qm9vazoy\") { ... on Book { title authorId } } }"
+    },
+    {
+      "name": "node unknown type",
+      "query": "{ node(id: \"Tm9wZTox\") { id } }"
+    },
+    {
+      "name": "node missing row",
+      "query": "{ node(id: \"QXV0aG9yOjk5\") { id } }"
+    },
+    {
+      "name": "node malformed",
+      "query": "{ node(id: \"!!\") { id } }"
+    },
+    {
+      "name": "nested where wrong id",
+      "query": "{ models { Author { edges { node { name books(where: { authorId: { eq: \"Qm9vazox\" } }) { total } } } } } }"
+    },
+    {
+      "name": "deep nesting",
+      "query": "{ models { Book(first: 2) { edges { node { title author { name books { total edges { node { title } } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "nested child order follows SQLite's join plan in gqlize (docs/gqlize-spec/reads.md §0)"
+    }
+  ]
+}

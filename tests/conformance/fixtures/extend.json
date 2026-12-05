@@ -1,0 +1,149 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "schema": {
+    "extend": {
+      "query": {
+        "hello": {
+          "type": {
+            "$type": "String"
+          },
+          "args": {
+            "name": {
+              "type": {
+                "$type": "String"
+              }
+            }
+          },
+          "resolve": {
+            "$fn": "(source, args) => 'hello ' + (args.name || 'world')"
+          }
+        },
+        "taskCount": {
+          "type": {
+            "$type": "Int!"
+          },
+          "description": "All tasks",
+          "resolve": {
+            "$fn": "async (source, args, context) => context.instance.models.Task.count()"
+          }
+        },
+        "boom": {
+          "type": {
+            "$type": "String"
+          },
+          "resolve": {
+            "$fn": "() => { throw new Error('boom'); }"
+          }
+        }
+      },
+      "mutation": {
+        "resetDone": {
+          "type": {
+            "$type": "Int"
+          },
+          "resolve": {
+            "$fn": "async (source, args, context) => { const [n] = await context.instance.models.Task.update({ done: false }, { where: { done: true } }); return n; }"
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "extend query",
+      "query": "{ hello a: hello(name: \"you\") taskCount }"
+    },
+    {
+      "name": "extend error",
+      "query": "{ boom hello }"
+    },
+    {
+      "name": "extend mutation",
+      "query": "mutation { resetDone }"
+    },
+    {
+      "name": "after",
+      "query": "{ models { Task(where: { done: { eq: true } }) { total } } }"
+    }
+  ]
+}

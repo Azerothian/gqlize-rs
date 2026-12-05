@@ -1,0 +1,324 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "role": "author",
+    "rules": {
+      "author": {
+        "scope": {
+          "Book": {
+            "read": {
+              "any": [
+                {
+                  "own": "authorId"
+                },
+                {
+                  "via": "author",
+                  "match": {
+                    "name": "Banks"
+                  }
+                }
+              ]
+            },
+            "write": {
+              "own": "authorId"
+            }
+          },
+          "Author": {
+            "read": {
+              "via": "books",
+              "match": {
+                "year": 1974
+              }
+            },
+            "write": "none"
+          },
+          "Profile": "deny"
+        }
+      }
+    },
+    "options": {
+      "defaultDeny": false
+    }
+  },
+  "cases": [
+    {
+      "name": "own books",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title authorId } } } } }"
+    },
+    {
+      "name": "via scope reaches other author",
+      "context": {
+        "user": {
+          "id": 2
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title } } } } }"
+    },
+    {
+      "name": "anonymous denied",
+      "query": "{ models { Book { total edges { node { title } } } } }"
+    },
+    {
+      "name": "authors via books",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Author(orderBy: [idASC]) { total edges { node { name books(orderBy: [idASC]) { total edges { node { title } } } profile { bio } } } } } }",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "book author single",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { edges { node { title author { name } } } } } }"
+    },
+    {
+      "name": "node out of scope",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ node(id: \"Qm9vazo0\") { id ... on Book { title } } }"
+    },
+    {
+      "name": "node in scope",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ node(id: \"Qm9vazox\") { id ... on Book { title } } }"
+    },
+    {
+      "name": "profile denied",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Profile { total edges { node { bio } } } } }"
+    },
+    {
+      "name": "required include denied",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Author(include: [{ profile: { required: true } }]) { total } } }"
+    },
+    {
+      "name": "required books",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { name books(required: true) { edges { node { title } } } } } } } }"
+    },
+    {
+      "name": "create forces owner",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Scoped\", year: 2020 }]) { title authorId } } }"
+    },
+    {
+      "name": "update other silent",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Excession\" } }, input: { year: 1 } }]) { title year } } }"
+    },
+    {
+      "name": "update own",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { year: 2009 } }]) { title year } } }"
+    },
+    {
+      "name": "delete other silent",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(delete: [{ title: { eq: \"Surface Detail\" } }]) { title } } }"
+    },
+    {
+      "name": "repoint escapes",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { author: { set: { name: { eq: \"Banks\" } } } } }]) { title authorId } } }"
+    },
+    {
+      "name": "nested create under author",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Le Guin\" } }, input: { books: { create: [{ title: \"Nested\", year: 2021 }] } } }]) { name books(orderBy: [idASC]) { total } } } }"
+    },
+    {
+      "name": "after writes",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title year authorId } } } } }"
+    }
+  ]
+}

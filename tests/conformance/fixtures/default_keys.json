@@ -1,0 +1,126 @@
+{
+  "definitions": [
+    {
+      "name": "Project",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks"
+        },
+        {
+          "type": "hasOne",
+          "model": "Charter",
+          "name": "charter"
+        },
+        {
+          "type": "hasMany",
+          "model": "Note",
+          "name": "notes"
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Project",
+          "name": "owner"
+        }
+      ]
+    },
+    {
+      "name": "Charter",
+      "define": {
+        "text": {
+          "type": "STRING"
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    },
+    {
+      "name": "Note",
+      "define": {
+        "text": {
+          "type": "STRING"
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Project",
+      "rows": [
+        {
+          "name": "P"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "title": "t1",
+          "ProjectId": 1,
+          "ownerId": 1
+        },
+        {
+          "title": "t2",
+          "ownerId": 1
+        }
+      ]
+    },
+    {
+      "model": "Charter",
+      "rows": [
+        {
+          "text": "c",
+          "charterId": 1
+        }
+      ]
+    },
+    {
+      "model": "Note",
+      "rows": [
+        {
+          "text": "n",
+          "ProjectId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "default keys",
+      "query": "{ models { Project { edges { node { name tasks { total } charter { text } notes { total } } } } Task(orderBy: [idASC]) { edges { node { title owner { name } } } } } }"
+    },
+    {
+      "name": "create through defaults",
+      "query": "mutation { models { Project(create: [{ name: \"Q\", tasks: { create: [{ title: \"t3\" }] }, charter: { create: { text: \"cc\" } } }]) { name tasks { total } charter { text } } } }"
+    }
+  ]
+}

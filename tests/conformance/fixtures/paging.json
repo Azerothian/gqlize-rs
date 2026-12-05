@@ -1,0 +1,156 @@
+{
+  "definitions": [
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "delta",
+          "done": false
+        },
+        {
+          "name": "alpha",
+          "done": true
+        },
+        {
+          "name": "foxtrot",
+          "done": false
+        },
+        {
+          "name": "charlie",
+          "done": true
+        },
+        {
+          "name": "echo",
+          "done": false
+        },
+        {
+          "name": "bravo",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "no args",
+      "query": "{ models { Task { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "first 2",
+      "query": "{ models { Task(first: 2) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "first 0",
+      "query": "{ models { Task(first: 0) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "first -1",
+      "query": "{ models { Task(first: -1) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "first 2000",
+      "query": "{ models { Task(first: 2000) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "last 2",
+      "query": "{ models { Task(last: 2) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "after i1 first 2",
+      "query": "{ models { Task(after: \"WyJUYXNrIiwxXQ==\", first: 2) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "after i1",
+      "query": "{ models { Task(after: \"WyJUYXNrIiwxXQ==\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "before i4 last 2",
+      "query": "{ models { Task(before: \"WyJUYXNrIiw0XQ==\", last: 2) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "before i1 last 2",
+      "query": "{ models { Task(before: \"WyJUYXNrIiwxXQ==\", last: 2) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "before i4",
+      "query": "{ models { Task(before: \"WyJUYXNrIiw0XQ==\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "before i4 first 1",
+      "query": "{ models { Task(before: \"WyJUYXNrIiw0XQ==\", first: 1) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "after past end",
+      "query": "{ models { Task(after: \"WyJUYXNrIiwxMF0=\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "after i0 last 2",
+      "query": "{ models { Task(after: \"WyJUYXNrIiwwXQ==\", last: 2) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "first 2 last 1",
+      "query": "{ models { Task(first: 2, last: 1) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "before i0",
+      "query": "{ models { Task(before: \"WyJUYXNrIiwwXQ==\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "unpadded cursor",
+      "query": "{ models { Task(after: \"WyJUYXNrIiwwXQ\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "string index cursor",
+      "query": "{ models { Task(after: \"WyJUYXNrIiwiMSJd\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "invalid cursor",
+      "query": "{ models { Task(after: \"not a cursor\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "other connection cursor",
+      "query": "{ models { Task(after: \"WyJJdGVtIiwxXQ==\") { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "orderBy name desc first 3",
+      "query": "{ models { Task(orderBy: [nameDESC], first: 3) { edges { cursor node { name } } pageInfo { hasNextPage endCursor } } } }"
+    },
+    {
+      "name": "orderBy idDESC",
+      "query": "{ models { Task(orderBy: [idDESC]) { edges { node { name } } } } }"
+    },
+    {
+      "name": "orderBy done then name",
+      "query": "{ models { Task(orderBy: [doneDESC, nameASC]) { edges { node { name done } } } } }"
+    },
+    {
+      "name": "empty where result",
+      "query": "{ models { Task(where: { name: { eq: \"nope\" } }) { total edges { cursor node { name } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } } } }"
+    },
+    {
+      "name": "count only",
+      "query": "{ models { Task(first: 2) { total } } }"
+    }
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "csv": {
+        "maxRows": 2,
+        "maxBytes": 60
+      }
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        },
+        "itemId": {
+          "type": "INTEGER",
+          "allowNull": true,
+          "writable": true
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "ormize": {
+    "csv": {
+      "maxFiles": 3
+    }
+  },
+  "cases": [
+    {
+      "name": "create rows",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,done\r\nWash car,yes\r\nDry car,\r\n"
+      }
+    },
+    {
+      "name": "create with fk and relationship",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,itemId,done\nPolish,SXRlbToy,1\n"
+      }
+    },
+    {
+      "name": "create with relationship set",
+      "query": "mutation($f: GQLTUpload) { models { Task(createCsv: $f) { name item { label } } } }",
+      "variables": {
+        "f": "name,item.set.label\nMop,Kitchen\n"
+      }
+    },
+    {
+      "name": "create with nested create",
+      "query": "mutation($f: GQLTUpload) { models { Task(createCsv: $f) { name item { label } } } }",
+      "variables": {
+        "f": "name,item.create.label\nRake,Garden\n"
+      }
+    },
+    {
+      "name": "update by primary key",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id,done\nVGFzazox,true\nVGFzazo0,true\n"
+      }
+    },
+    {
+      "name": "update by keys",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,done\nSweep,true\n",
+        "o": {
+          "keys": [
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "name": "update by where columns",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "where.name[like],done\n%car,false\n"
+      }
+    },
+    {
+      "name": "update with or filter",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "where.or[0].name,where.or[1].name,done\nSweep,Buy milk,false\n"
+      }
+    },
+    {
+      "name": "update matches nothing",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id,done\nVGFzazo5OQ==,true\n"
+      }
+    },
+    {
+      "name": "update wrong id type",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id,done\nSXRlbTox,true\n"
+      }
+    },
+    {
+      "name": "update with empty key",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id,done\n,true\n"
+      }
+    },
+    {
+      "name": "update without input",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id\nVGFzazox\n"
+      }
+    },
+    {
+      "name": "delete by id",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(deleteCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id\nVGFzazo1\n"
+      }
+    },
+    {
+      "name": "delete with extra column",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(deleteCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "id,name\nVGFzazo1,x\n"
+      }
+    },
+    {
+      "name": "bad boolean",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,done\nX,maybe\n"
+      }
+    },
+    {
+      "name": "missing required",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "done\ntrue\n"
+      }
+    },
+    {
+      "name": "null into required",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name\n\\N\n"
+      }
+    },
+    {
+      "name": "unknown column",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,nope\nX,y\n"
+      }
+    },
+    {
+      "name": "where on create",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "where.id,name\n1,X\n"
+      }
+    },
+    {
+      "name": "blank header",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,,done\nX,,true\n"
+      }
+    },
+    {
+      "name": "repeated header",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,name\nX,Y\n"
+      }
+    },
+    {
+      "name": "same target twice",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,item.set.label,item.set.label[eq]\nX,a,b\n"
+      }
+    },
+    {
+      "name": "index on a value",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name[0]\nX\n"
+      }
+    },
+    {
+      "name": "operator on a value",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name[eq]\nX\n"
+      }
+    },
+    {
+      "name": "unknown operator",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(updateCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "where.name[nope],done\nX,true\n"
+      }
+    },
+    {
+      "name": "malformed path",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name..x\nX\n"
+      }
+    },
+    {
+      "name": "reference outside an import",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,item.@ref\nX,a\n"
+      }
+    },
+    {
+      "name": "record length",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name,done\nX\n"
+      }
+    },
+    {
+      "name": "unclosed quote",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name\n\"X\n"
+      }
+    },
+    {
+      "name": "bad closing quote",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name\n\"X\"y\n"
+      }
+    },
+    {
+      "name": "opening quote inside a cell",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name\nX\"y\n"
+      }
+    },
+    {
+      "name": "bad delimiter",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name\nX\n",
+        "o": {
+          "delimiter": "ab"
+        }
+      }
+    },
+    {
+      "name": "semicolon delimiter",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": "name;done\nSemi;true\n",
+        "o": {
+          "delimiter": ";"
+        }
+      }
+    },
+    {
+      "name": "not a file",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": 5
+      }
+    },
+    {
+      "name": "chunk list",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": [
+          "name\n",
+          "Chunked\n"
+        ]
+      }
+    },
+    {
+      "name": "empty file",
+      "query": "mutation($f: GQLTUpload, $o: GQLTCsvOptions) { models { Task(createCsv: $f, csv: $o) { id name done itemId } } }",
+      "variables": {
+        "f": ""
+      }
+    },
+    {
+      "name": "literal upload",
+      "query": "mutation { models { Task(createCsv: \"name\\nX\") { name } } }"
+    },
+    {
+      "name": "too many rows",
+      "query": "mutation($f: GQLTUpload) { models { Item(createCsv: $f) { label } } }",
+      "variables": {
+        "f": "label\na\nb\nc\n"
+      }
+    },
+    {
+      "name": "too large",
+      "query": "mutation($f: GQLTUpload) { models { Item(createCsv: $f) { label } } }",
+      "variables": {
+        "f": "label\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+      }
+    },
+    {
+      "name": "json and csv together",
+      "query": "mutation($f: GQLTUpload) { models { Task(create: [{name: \"Json\"}], createCsv: $f) { name } } }",
+      "variables": {
+        "f": "name\nCsv\n"
+      }
+    },
+    {
+      "name": "failed row rolls back the file",
+      "query": "mutation($f: GQLTUpload) { models { Task(updateCsv: $f) { name } } }",
+      "variables": {
+        "f": "id,name\nVGFzazox,Renamed\nVGFzazo5OA==,Nope\n"
+      }
+    },
+    {
+      "name": "state after uploads",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { id name done itemId item { label } } } } Item(orderBy: [idASC]) { edges { node { id label } } } } }"
+    },
+    {
+      "name": "import with references",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "name,item.@ref\nShelve,shed\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "@ref,label\nshed,Shed\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import has-many references",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label,tasks.@ref\nAttic,t1|t2\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "@ref,name\nt1,Lift\nt2,Carry\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import foreign key reference",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "name": "items",
+            "file": "@ref,label\nb,Basement\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "name": "tasks",
+            "file": "name,itemId.@ref\nDig,b\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import within one file",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "@ref,label\np,Porch\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label\nDeck\n"
+          },
+          {
+            "model": "Task",
+            "operation": "update",
+            "keys": [
+              "name"
+            ],
+            "file": "name,item.@ref\nSweep,p\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import unknown label",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "name,item.@ref\nX,missing\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import duplicate label",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "@ref,label\na,A\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "@ref,label\na,B\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import label of the wrong model",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "@ref,name\nt,T\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "name,itemId.@ref\nX,t\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import cycle",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "name": "a",
+            "file": "@ref,label,tasks.@ref\ni,I,t\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "name": "b",
+            "file": "@ref,name,item.@ref\nt,T,i\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import later row in the same file",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "@ref,label,tasks.@ref\ni,I,\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "@ref,name,item.@ref\nt1,A,t2x\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import duplicate names",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "name": "x",
+            "file": "label\nA\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "name": "x",
+            "file": "label\nB\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import too many files",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label\nA\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label\nA\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label\nA\n"
+          },
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label\nA\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import bad row names its file",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Item",
+            "operation": "create",
+            "file": "label\nA\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "name,done\nX,maybe\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import apply without transforms",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "name\nX\n",
+            "apply": {
+              "x": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "import reference to a non-key",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "@ref,name\nt,T\n"
+          },
+          {
+            "model": "Task",
+            "operation": "create",
+            "file": "name.@ref\nt\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import update without match",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": [
+          {
+            "model": "Task",
+            "operation": "update",
+            "file": "id,done\nVGFzazo5Nw==,true\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "import empty",
+      "query": "mutation($files: [CsvImportFile!]!) { csvImport(files: $files) { files { name model operation count ids } refs } }",
+      "variables": {
+        "files": []
+      }
+    },
+    {
+      "name": "state after imports",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { id name done itemId item { label } } } } Item(orderBy: [idASC]) { edges { node { id label } } } } }"
+    }
+  ]
+}

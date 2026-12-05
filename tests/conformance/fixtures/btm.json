@@ -1,0 +1,236 @@
+{
+  "definitions": [
+    {
+      "name": "Task",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsToMany",
+          "model": "Tag",
+          "name": "tags",
+          "options": {
+            "through": "task_tags",
+            "foreignKey": "taskId",
+            "otherKey": "tagId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tag",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsToMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "through": "task_tags",
+            "foreignKey": "tagId",
+            "otherKey": "taskId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsToMany",
+          "model": "Course",
+          "name": "courses",
+          "options": {
+            "through": "Enrollment",
+            "foreignKey": "studentId",
+            "otherKey": "courseId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Course",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsToMany",
+          "model": "Student",
+          "name": "students",
+          "options": {
+            "through": "Enrollment",
+            "foreignKey": "courseId",
+            "otherKey": "studentId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enrollment",
+      "define": {
+        "grade": {
+          "type": "STRING"
+        },
+        "studentId": {
+          "type": "INTEGER"
+        },
+        "courseId": {
+          "type": "INTEGER"
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "title": "t1"
+        },
+        {
+          "title": "t2"
+        },
+        {
+          "title": "t3"
+        }
+      ]
+    },
+    {
+      "model": "Tag",
+      "rows": [
+        {
+          "label": "red"
+        },
+        {
+          "label": "blue"
+        }
+      ]
+    },
+    {
+      "model": "Student",
+      "rows": [
+        {
+          "name": "Ann"
+        },
+        {
+          "name": "Bo"
+        }
+      ]
+    },
+    {
+      "model": "Course",
+      "rows": [
+        {
+          "title": "Maths"
+        },
+        {
+          "title": "Art"
+        }
+      ]
+    },
+    {
+      "model": "Enrollment",
+      "rows": [
+        {
+          "studentId": 1,
+          "courseId": 1,
+          "grade": "A"
+        },
+        {
+          "studentId": 1,
+          "courseId": 2,
+          "grade": "B"
+        },
+        {
+          "studentId": 2,
+          "courseId": 1,
+          "grade": "C"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "plain read empty",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { title tags { total edges { node { label } } } } } } } }"
+    },
+    {
+      "name": "plain add",
+      "query": "mutation { models { Task(update: [{ where: { title: { eq: \"t1\" } }, input: { tags: { add: [{ label: { in: [\"red\", \"blue\"] } }] } } }]) { title tags(orderBy: [idASC]) { total edges { node { label } } } } } }"
+    },
+    {
+      "name": "plain set",
+      "query": "mutation { models { Task(update: [{ where: { title: { eq: \"t2\" } }, input: { tags: { set: [{ label: { eq: \"blue\" } }] } } }]) { title tags { edges { node { label } } } } } }"
+    },
+    {
+      "name": "inverse read",
+      "query": "{ models { Tag(orderBy: [idASC]) { edges { node { label tasks(orderBy: [idASC]) { total edges { node { title } } } } } } } }"
+    },
+    {
+      "name": "plain remove",
+      "query": "mutation { models { Task(update: [{ where: { title: { eq: \"t1\" } }, input: { tags: { remove: [{ label: { eq: \"red\" } }] } } }]) { title tags { edges { node { label } } } } } }"
+    },
+    {
+      "name": "plain create nested",
+      "query": "mutation { models { Task(create: [{ title: \"t4\", tags: { create: [{ label: \"green\" }] } }]) { title tags { edges { node { label } } } } } }"
+    },
+    {
+      "name": "tag filter where",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { title tags(where: { label: { eq: \"blue\" } }) { total } } } } } }"
+    },
+    {
+      "name": "required btm",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { title tags(required: true) { total } } } } } }"
+    },
+    {
+      "name": "through read",
+      "query": "{ models { Student(orderBy: [idASC]) { edges { node { name courses(orderBy: [idASC]) { total edges { node { title } through { grade } } } } } } } }"
+    },
+    {
+      "name": "through where",
+      "query": "{ models { Student(orderBy: [idASC]) { edges { node { name courses(throughWhere: { grade: { eq: \"A\" } }) { total edges { node { title } } } } } } } }"
+    },
+    {
+      "name": "through add",
+      "query": "mutation { models { Student(update: [{ where: { name: { eq: \"Bo\" } }, input: { courses: { add: [{ where: { title: { eq: \"Art\" } }, through: { grade: \"D\" } }] } } }]) { name courses(orderBy: [idASC]) { edges { node { title } through { grade } } } } } }"
+    },
+    {
+      "name": "join model listed",
+      "query": "{ models { Enrollment(orderBy: [idASC]) { total edges { node { grade studentId courseId } } } } }"
+    }
+  ]
+}

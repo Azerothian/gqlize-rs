@@ -1,0 +1,176 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "instanceMethods": {
+        "upperName": {
+          "$fn": "function(){ return this.name.toUpperCase(); }"
+        },
+        "doneRank": {
+          "$fn": "function(){ return this.done ? 1 : 0; }"
+        },
+        "doneFlag": {
+          "$fn": "function(){ return this.done; }"
+        },
+        "doneWide": {
+          "$fn": "function(){ return this.done; }"
+        }
+      },
+      "expose": {
+        "instanceMethods": {
+          "query": {
+            "upperName": {
+              "type": {
+                "$type": "String"
+              },
+              "orderBy": [
+                "name"
+              ],
+              "where": "name"
+            },
+            "doneRank": {
+              "type": {
+                "$type": "Int"
+              },
+              "orderBy": {
+                "$fn": "(direction) => [['done', direction], ['id', direction]]"
+              },
+              "deprecated": "Use done"
+            },
+            "doneFlag": {
+              "type": {
+                "$type": "Boolean"
+              },
+              "where": {
+                "type": {
+                  "$type": "Boolean"
+                },
+                "operators": [
+                  "eq",
+                  "ne"
+                ],
+                "resolve": {
+                  "$fn": "(memo, options, value) => ({ done: value[Op.eq] !== undefined ? value[Op.eq] : !value[Op.ne] })"
+                }
+              }
+            },
+            "doneWide": {
+              "type": {
+                "$type": "Boolean"
+              },
+              "fields": [
+                "done"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "order by method columns",
+      "query": "{ models { Task(orderBy: [upperNameDESC]) { edges { node { name upperName } } } } }"
+    },
+    {
+      "name": "order by method fn",
+      "query": "{ models { Task(orderBy: [doneRankDESC]) { edges { node { name doneRank } } } } }"
+    },
+    {
+      "name": "where through column",
+      "query": "{ models { Task(where: { upperName: { like: \"Buy%\" } }, orderBy: [idASC]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "where resolve",
+      "query": "{ models { Task(where: { doneFlag: { eq: true } }) { total edges { node { name doneFlag } } } } }"
+    },
+    {
+      "name": "where resolve ne",
+      "query": "{ models { Task(where: { doneFlag: { ne: true } }, orderBy: [idASC]) { total } } }"
+    },
+    {
+      "name": "operator not allowed",
+      "query": "{ models { Task(where: { doneFlag: { gt: true } }) { total } } }"
+    },
+    {
+      "name": "method fields widen",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name doneWide } } } } }"
+    }
+  ]
+}

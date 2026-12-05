@@ -1,0 +1,189 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false,
+        "filters": {
+          "recent": {
+            "where": {
+              "year": {
+                "gt": 1980
+              }
+            }
+          },
+          "noOrphans": {
+            "where": {
+              "authorId": {
+                "ne": null
+              }
+            },
+            "operations": [
+              "update",
+              "delete"
+            ]
+          }
+        }
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "reads filtered",
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title year } } } } }"
+    },
+    {
+      "name": "nested filtered",
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { name books(orderBy: [idASC]) { total edges { node { title } } } } } } } }"
+    },
+    {
+      "name": "required filtered",
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { name books(required: true) { total } } } } } }"
+    },
+    {
+      "name": "node filtered",
+      "query": "{ node(id: \"Qm9vazox\") { id } }"
+    },
+    {
+      "name": "update skips filtered",
+      "query": "mutation { models { Book(update: [{ where: { title: { in: [\"The Dispossessed\", \"Orphan\", \"Lavinia\"] } }, input: { year: 2030 } }]) { title year } } }"
+    },
+    {
+      "name": "delete op filter",
+      "query": "mutation { models { Book(delete: [{ title: { eq: \"Orphan\" } }]) { title } } }"
+    },
+    {
+      "name": "create unfiltered",
+      "query": "mutation { models { Book(create: [{ title: \"Old\", year: 1900 }]) { title year } } }"
+    },
+    {
+      "name": "nested verb filtered",
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Le Guin\" } }, input: { books: { update: [{ where: {}, input: { year: 1999 } }] } } }]) { name } } }"
+    },
+    {
+      "name": "after",
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title year } } } } }"
+    }
+  ]
+}

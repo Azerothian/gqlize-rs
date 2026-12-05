@@ -1,0 +1,105 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "schema": {
+    "id": {
+      "$fn": "gqlize.rawIdCodec()"
+    },
+    "cursor": {
+      "$fn": "gqlize.signedCursorCodec({ secret: 's3cret' })"
+    }
+  },
+  "cases": [
+    {
+      "name": "raw ids",
+      "query": "{ models { Task(orderBy: [idASC], first: 1) { edges { cursor node { id itemId } } } } }"
+    },
+    {
+      "name": "signed cursor after",
+      "query": "{ models { Task(orderBy: [idASC], first: 1, after: \"Task:0.\") { edges { node { name } } } } }"
+    },
+    {
+      "name": "no node field",
+      "query": "{ node(id: \"1\") { id } }"
+    }
+  ]
+}

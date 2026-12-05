@@ -1,0 +1,137 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "hooks": {
+        "beforeCreate": {
+          "$fn": "(instance) => { instance.name = instance.name.trim(); }"
+        },
+        "afterCreate": {
+          "$fn": "(instance) => { instance.name = instance.name + ' [created]'; }"
+        },
+        "beforeUpdate": {
+          "$fn": "(instance) => { if (instance.name) { instance.name = instance.name.toLowerCase(); } }"
+        },
+        "afterUpdate": {
+          "$fn": "(instance) => { instance.name = instance.name + ' [updated]'; }"
+        },
+        "beforeSave": {
+          "$fn": "(instance) => { if (instance.name === 'x') { instance.done = true; } }"
+        },
+        "beforeDestroy": {
+          "$fn": "(instance) => { if (instance.name === 'Keep') { throw new Error('Keep stays'); } }"
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        },
+        {
+          "name": "Keep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "create hooks",
+      "query": "mutation { models { Task(create: [{ name: \"  spaced  \" }]) { name done } } }"
+    },
+    {
+      "name": "save hook",
+      "query": "mutation { models { Task(create: [{ name: \"x\" }]) { name done } } }"
+    },
+    {
+      "name": "update hooks",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Sweep\" } }, input: { name: \"MOP\" } }]) { name } } }"
+    },
+    {
+      "name": "update unchanged",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Buy milk\" } }, input: { name: \"Buy milk\" } }]) { name } } }"
+    },
+    {
+      "name": "destroy refused",
+      "query": "mutation { models { Task(delete: [{ name: { eq: \"Keep\" } }]) { name } } }"
+    },
+    {
+      "name": "destroy ok",
+      "query": "mutation { models { Task(delete: [{ name: { eq: \"Buy eggs\" } }]) { name } } }"
+    },
+    {
+      "name": "after",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name done } } } } }"
+    }
+  ]
+}

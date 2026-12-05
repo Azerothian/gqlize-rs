@@ -1,0 +1,950 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Probe(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [ProbeOrderBy]\n    where: GQLTQueryProbeWhere\n  ): ProbeList\n}\n\ntype ProbeList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Probe\"\"\"\n  edges: [ProbeEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Probe edge\"\"\"\ntype ProbeEdge {\n  node: Probe\n  cursor: String!\n}\n\ntype Probe implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  label: String!\n  n: Int!\n  flag: Boolean!\n  note: String\n}\n\nenum ProbeOrderBy {\n  idASC\n  idDESC\n  labelASC\n  labelDESC\n  nASC\n  nDESC\n  flagASC\n  flagDESC\n  noteASC\n  noteDESC\n}\n\ninput GQLTQueryProbeWhere {\n  id: GQLTQueryProbeWhereid\n  label: GQLTQueryProbeWherelabel\n  n: GQLTQueryProbeWheren\n  flag: GQLTQueryProbeWhereflag\n  note: GQLTQueryProbeWherenote\n  or: [GQLTQueryProbeWhere]\n  and: [GQLTQueryProbeWhere]\n}\n\ninput GQLTQueryProbeWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryProbeWherelabel {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryProbeWheren {\n  eq: Int\n  ne: Int\n  gt: Int\n  gte: Int\n  lte: Int\n  lt: Int\n  not: Int\n  is: Int\n  like: Int\n  notLike: Int\n  iLike: Int\n  notILike: Int\n  startsWith: Int\n  endsWith: Int\n  substring: Int\n  in: [Int]\n  notIn: [Int]\n  contains: [Int]\n  contained: [Int]\n  between: [Int]\n  notBetween: [Int]\n  overlap: [Int]\n  adjacent: [Int]\n  strictLeft: [Int]\n  strictRight: [Int]\n  noExtendRight: [Int]\n  noExtendLeft: [Int]\n}\n\ninput GQLTQueryProbeWhereflag {\n  eq: Boolean\n  ne: Boolean\n  gt: Boolean\n  gte: Boolean\n  lte: Boolean\n  lt: Boolean\n  not: Boolean\n  is: Boolean\n  like: Boolean\n  notLike: Boolean\n  iLike: Boolean\n  notILike: Boolean\n  startsWith: Boolean\n  endsWith: Boolean\n  substring: Boolean\n  in: [Boolean]\n  notIn: [Boolean]\n  contains: [Boolean]\n  contained: [Boolean]\n  between: [Boolean]\n  notBetween: [Boolean]\n  overlap: [Boolean]\n  adjacent: [Boolean]\n  strictLeft: [Boolean]\n  strictRight: [Boolean]\n  noExtendRight: [Boolean]\n  noExtendLeft: [Boolean]\n}\n\ninput GQLTQueryProbeWherenote {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Probe(\n    \"\"\"This will create a new element for Probe\"\"\"\n    create: [ProbeRequiredInput]\n\n    \"\"\"This will update a new element for Probe\"\"\"\n    update: [ProbeUpdateInput]\n\n    \"\"\"\n    This will find elements for Probe and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [ProbeSelectInput]\n\n    \"\"\"This will delete a new element for Probe\"\"\"\n    delete: [GQLTQueryProbeWhere]\n  ): [Probe]\n}\n\n\"\"\"\"\"\"\ninput ProbeRequiredInput {\n  label: String!\n  n: Int!\n  flag: Boolean\n  note: String\n}\n\n\"\"\"\"\"\"\ninput ProbeUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryProbeWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: ProbeOptionalInput\n}\n\n\"\"\"\"\"\"\ninput ProbeOptionalInput {\n  label: String\n  n: Int\n  flag: Boolean\n  note: String\n}\n\n\"\"\"\"\"\"\ninput ProbeSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryProbeWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: ProbeOptionalInput\n}",
+  "cases": [
+    {
+      "name": "eq",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ne",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 3,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "eq null",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ne null",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "field null",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "gt gte lt lte",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "not null",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "not true",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "not value",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 3,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "is null",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "like",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "like case-insensitive on sqlite",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 0,
+              "edges": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notLike",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 3,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "iLike lowered",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notILike lowered",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 3,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "startsWith",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "endsWith",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "substring",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "startsWith wildcard not escaped",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "in",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "in empty",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 0,
+              "edges": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notIn",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notIn empty",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 4,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "between",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notBetween",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "between one value",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 0,
+              "edges": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "contains on sqlite",
+      "response": {
+        "errors": [
+          {
+            "message": "operator does not exist: character varying @> text[]",
+            "locations": [
+              {
+                "line": 1,
+                "column": 12
+              }
+            ],
+            "path": [
+              "models",
+              "Probe"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Probe": null
+          }
+        }
+      }
+    },
+    {
+      "name": "overlap on sqlite",
+      "response": {
+        "errors": [
+          {
+            "message": "operator does not exist: integer && unknown",
+            "locations": [
+              {
+                "line": 1,
+                "column": 12
+              }
+            ],
+            "path": [
+              "models",
+              "Probe"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Probe": null
+          }
+        }
+      }
+    },
+    {
+      "name": "or",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "and",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "or empty",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 0,
+              "edges": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "or with empty element",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 0,
+              "edges": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "and empty",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 4,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "nested and/or",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "two ops one field",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "field and or",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "id raw",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "id global",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "id garbage",
+      "response": {
+        "errors": [
+          {
+            "message": "invalid input syntax for type integer: \"%%%\"",
+            "locations": [
+              {
+                "line": 1,
+                "column": 12
+              }
+            ],
+            "path": [
+              "models",
+              "Probe"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Probe": null
+          }
+        }
+      }
+    },
+    {
+      "name": "id wrong type",
+      "response": {
+        "errors": [
+          {
+            "message": "gqlize: \"Probe.id\" expects a \"Probe\" id, but the id given is a \"Task\" id",
+            "locations": [
+              {
+                "line": 1,
+                "column": 12
+              }
+            ],
+            "path": [
+              "models",
+              "Probe"
+            ],
+            "extensions": {
+              "code": "GLOBAL_ID_TYPE_MISMATCH",
+              "field": "Probe.id",
+              "expected": "Probe",
+              "received": "Task"
+            }
+          }
+        ],
+        "data": {
+          "models": {
+            "Probe": null
+          }
+        }
+      }
+    },
+    {
+      "name": "empty where",
+      "response": {
+        "data": {
+          "models": {
+            "Probe": {
+              "total": 4,
+              "edges": [
+                {
+                  "node": {
+                    "label": "Alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Beta"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Gamma"
+                  }
+                },
+                {
+                  "node": {
+                    "label": "Delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

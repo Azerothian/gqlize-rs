@@ -1,0 +1,129 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "csv": false
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        },
+        {
+          "name": "Say \"hi\", then go",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "ormize": {
+    "csv": true
+  },
+  "cases": [
+    {
+      "name": "export default",
+      "query": "{ models { Task(orderBy: [idASC]) { csv } } }"
+    },
+    {
+      "name": "export columns",
+      "query": "{ models { Task(orderBy: [idASC], first: 2) { csv(columns: [\"name\", \"id\"]) } } }"
+    },
+    {
+      "name": "export delimiter no header",
+      "query": "{ models { Task(where: { done: { eq: true } }) { csv(delimiter: \";\", header: false) } } }"
+    },
+    {
+      "name": "export with edges",
+      "query": "{ models { Task(orderBy: [idDESC], first: 1) { total edges { node { name } } csv(columns: [\"name\"]) } } }"
+    },
+    {
+      "name": "bad column",
+      "query": "{ models { Task { csv(columns: [\"nope\"]) } } }"
+    },
+    {
+      "name": "duplicate column",
+      "query": "{ models { Task { csv(columns: [\"name\", \"name\"]) } } }"
+    },
+    {
+      "name": "bad delimiter",
+      "query": "{ models { Task { csv(delimiter: \"ab\") } } }"
+    },
+    {
+      "name": "opted out model",
+      "query": "{ models { Item { csv } } }"
+    },
+    {
+      "name": "nested list has no csv",
+      "query": "{ models { Item { edges { node { tasks { csv } } } } } }"
+    }
+  ]
+}

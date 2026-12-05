@@ -1,0 +1,224 @@
+{
+  "definitions": [
+    {
+      "name": "Probe",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "n": {
+          "type": "INTEGER",
+          "allowNull": false
+        },
+        "flag": {
+          "type": "BOOLEAN",
+          "allowNull": false,
+          "defaultValue": false
+        },
+        "note": {
+          "type": "STRING",
+          "allowNull": true
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Probe",
+      "rows": [
+        {
+          "label": "Alpha",
+          "n": 1,
+          "flag": true,
+          "note": "x"
+        },
+        {
+          "label": "Beta",
+          "n": 2,
+          "flag": false
+        },
+        {
+          "label": "Gamma",
+          "n": 3,
+          "flag": true,
+          "note": "y"
+        },
+        {
+          "label": "Delta",
+          "n": 4,
+          "flag": false
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "eq",
+      "query": "{ models { Probe(where: { label: { eq: \"Alpha\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "ne",
+      "query": "{ models { Probe(where: { label: { ne: \"Alpha\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "eq null",
+      "query": "{ models { Probe(where: { note: { eq: null } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "ne null",
+      "query": "{ models { Probe(where: { note: { ne: null } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "field null",
+      "query": "{ models { Probe(where: { note: null }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "gt gte lt lte",
+      "query": "{ models { Probe(where: { n: { gt: 1, lte: 3 } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "not null",
+      "query": "{ models { Probe(where: { note: { not: null } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "not true",
+      "query": "{ models { Probe(where: { flag: { not: true } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "not value",
+      "query": "{ models { Probe(where: { n: { not: 2 } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "is null",
+      "query": "{ models { Probe(where: { note: { is: null } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "like",
+      "query": "{ models { Probe(where: { label: { like: \"%ph%\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "like case-insensitive on sqlite",
+      "query": "{ models { Probe(where: { label: { like: \"alpha\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "notLike",
+      "query": "{ models { Probe(where: { label: { notLike: \"A%\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "iLike lowered",
+      "query": "{ models { Probe(where: { label: { iLike: \"%ALP%\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "notILike lowered",
+      "query": "{ models { Probe(where: { label: { notILike: \"%ALP%\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "startsWith",
+      "query": "{ models { Probe(where: { label: { startsWith: \"Be\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "endsWith",
+      "query": "{ models { Probe(where: { label: { endsWith: \"ta\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "substring",
+      "query": "{ models { Probe(where: { label: { substring: \"amm\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "startsWith wildcard not escaped",
+      "query": "{ models { Probe(where: { label: { startsWith: \"_eta\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "in",
+      "query": "{ models { Probe(where: { n: { in: [1, 3] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "in empty",
+      "query": "{ models { Probe(where: { n: { in: [] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "notIn",
+      "query": "{ models { Probe(where: { n: { notIn: [1, 3] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "notIn empty",
+      "query": "{ models { Probe(where: { n: { notIn: [] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "between",
+      "query": "{ models { Probe(where: { n: { between: [2, 3] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "notBetween",
+      "query": "{ models { Probe(where: { n: { notBetween: [2, 3] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "between one value",
+      "query": "{ models { Probe(where: { n: { between: [2] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "contains on sqlite",
+      "query": "{ models { Probe(where: { label: { contains: [\"a\"] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "overlap on sqlite",
+      "query": "{ models { Probe(where: { n: { overlap: [1] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "or",
+      "query": "{ models { Probe(where: { or: [{ n: { eq: 1 } }, { n: { eq: 4 } }] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "and",
+      "query": "{ models { Probe(where: { and: [{ n: { gte: 2 } }, { flag: { eq: true } }] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "or empty",
+      "query": "{ models { Probe(where: { or: [] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "or with empty element",
+      "query": "{ models { Probe(where: { or: [{}] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "and empty",
+      "query": "{ models { Probe(where: { and: [] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "nested and/or",
+      "query": "{ models { Probe(where: { or: [{ and: [{ n: { gte: 3 } }, { flag: { eq: false } }] }, { label: { eq: \"Alpha\" } }] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "two ops one field",
+      "query": "{ models { Probe(where: { n: { gte: 2, ne: 3 } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "field and or",
+      "query": "{ models { Probe(where: { flag: { eq: true }, or: [{ n: { eq: 1 } }, { n: { eq: 2 } }] }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "id raw",
+      "query": "{ models { Probe(where: { id: { eq: \"2\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "id global",
+      "query": "{ models { Probe(where: { id: { in: [\"UHJvYmU6Mg==\", \"UHJvYmU6Mw==\"] } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "id garbage",
+      "query": "{ models { Probe(where: { id: { eq: \"%%%\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "id wrong type",
+      "query": "{ models { Probe(where: { id: { eq: \"VGFzazox\" } }) { total edges { node { label } } } } }"
+    },
+    {
+      "name": "empty where",
+      "query": "{ models { Probe(where: {}) { total edges { node { label } } } } }"
+    }
+  ]
+}

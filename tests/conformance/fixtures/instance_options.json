@@ -1,0 +1,110 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "hooks": {
+        "beforeCreate": {
+          "$fn": "(instance) => { if (instance.name.startsWith('New')) { instance.name = instance.name + ' (model)'; } return instance; }"
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "ormize": {
+    "writableForeignKeys": true,
+    "globalHooks": {
+      "beforeCreate": {
+        "$fn": "(defName, instance) => { const key = defName === 'Task' ? 'name' : 'label'; if (instance[key].startsWith('New')) { instance[key] = instance[key] + ' [' + defName + ']'; } return instance; }"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "foreign key in the create input",
+      "query": "mutation { models { Task(create: [{ name: \"New mop\", itemId: \"SXRlbToy\" }]) { name itemId item { label } } } }"
+    },
+    {
+      "name": "foreign key in an update",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Sweep\" } }, input: { itemId: \"SXRlbTox\" } }]) { name item { label } } } }"
+    },
+    {
+      "name": "global hook on another model",
+      "query": "mutation { models { Item(create: [{ label: \"New shed\" }]) { label } } }"
+    }
+  ]
+}

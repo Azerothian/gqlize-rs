@@ -1,0 +1,114 @@
+{
+  "definitions": [
+    {
+      "name": "Folder",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Note",
+          "name": "notes",
+          "options": {
+            "foreignKey": "folderId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Note",
+      "define": {
+        "text": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "paranoid": true
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Folder",
+          "name": "folder",
+          "options": {
+            "foreignKey": "folderId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Folder",
+      "rows": [
+        {
+          "name": "Inbox"
+        }
+      ]
+    },
+    {
+      "model": "Note",
+      "rows": [
+        {
+          "text": "a",
+          "folderId": 1,
+          "deletedAt": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "text": "b",
+          "folderId": 1
+        },
+        {
+          "text": "c",
+          "folderId": 1
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "role": "viewer",
+    "rules": {
+      "viewer": {
+        "queryDeleted": {
+          "Note": "deny"
+        },
+        "model": {
+          "Folder": "deny"
+        },
+        "mutationRestore": {
+          "Note": "deny"
+        }
+      }
+    },
+    "options": {
+      "defaultDeny": false
+    }
+  },
+  "cases": [
+    {
+      "name": "notes without folder",
+      "query": "{ models { Note(orderBy: [idASC]) { edges { node { text folderId } } } } }"
+    },
+    {
+      "name": "deleted arg denied",
+      "query": "{ models { Note(deleted: INCLUDE) { total } } }"
+    },
+    {
+      "name": "node deleted arg absent",
+      "query": "{ node(id: \"Tm90ZTox\", deleted: INCLUDE) { id } }"
+    },
+    {
+      "name": "folder hidden",
+      "query": "{ models { Folder { total } } }"
+    },
+    {
+      "name": "restore denied",
+      "query": "mutation { models { Note(restore: [{ text: { eq: \"a\" } }]) { text } } }"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "whereOperators": {
+        "isDone": {
+          "$fn": "(memo, options, value) => ({ done: value })"
+        },
+        "nameHas": {
+          "$fn": "(memo, options, value) => ({ name: { [Op.like]: `%${value}%` } })"
+        }
+      },
+      "whereOperatorTypes": {
+        "nameHas": {
+          "$type": "String"
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "operator alone",
+      "query": "{ models { Task(where: { isDone: true }) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "operator with field",
+      "query": "{ models { Task(where: { nameHas: \"Buy\", done: { eq: false } }, orderBy: [idASC]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "operator in or",
+      "query": "{ models { Task(where: { or: [{ nameHas: \"eggs\" }, { nameHas: \"Sweep\" }] }, orderBy: [idASC]) { edges { node { name } } } } }"
+    },
+    {
+      "name": "operator nested",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label tasks(where: { nameHas: \"milk\" }) { total } } } } } }"
+    },
+    {
+      "name": "operator in update",
+      "query": "mutation { models { Task(update: [{ where: { nameHas: \"Sweep\" }, input: { done: true } }]) { name done } } }"
+    }
+  ]
+}

@@ -1,0 +1,359 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "role": "editor",
+    "rules": {
+      "editor": {
+        "scope": {
+          "Book": {
+            "read": {
+              "all": [
+                {
+                  "group": "authorId"
+                },
+                {
+                  "not": {
+                    "via": "author",
+                    "match": {
+                      "name": "Banks"
+                    }
+                  }
+                }
+              ]
+            },
+            "create": {
+              "group": "authorId"
+            },
+            "update": {
+              "any": [
+                {
+                  "group": "authorId"
+                },
+                "deny"
+              ]
+            }
+          },
+          "Author": {
+            "read": {
+              "not": {
+                "via": "books",
+                "match": {
+                  "year": 2010
+                }
+              }
+            }
+          },
+          "Profile": {
+            "read": {
+              "via": "author",
+              "match": {
+                "name": "$principal.authorName"
+              }
+            }
+          }
+        }
+      }
+    },
+    "options": {
+      "defaultDeny": false
+    }
+  },
+  "cases": [
+    {
+      "name": "all with not via",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title } } } } }"
+    },
+    {
+      "name": "authors not via",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "{ models { Author(orderBy: [idASC]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "principal value missing denies",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "{ models { Profile { total } } }"
+    },
+    {
+      "name": "principal value present",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1
+          ],
+          "authorName": "Le Guin"
+        }
+      },
+      "query": "{ models { Profile { total edges { node { bio } } } } }"
+    },
+    {
+      "name": "include flips required default",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "{ models { Author(orderBy: [idASC], include: [{ books: { where: { year: { gt: 1980 } } } }]) { total edges { node { name books(orderBy: [idASC]) { edges { node { title year } } } } } } } }",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "include required true",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "{ models { Author(orderBy: [idASC], include: [{ books: { required: true, where: { year: { gt: 2000 } } } }]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "group filter by in",
+      "context": {
+        "user": {
+          "id": 9,
+          "groupIds": [
+            2
+          ]
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title } } } } }"
+    },
+    {
+      "name": "empty groups deny",
+      "context": {
+        "user": {
+          "id": 3,
+          "groupIds": []
+        }
+      },
+      "query": "{ models { Book { total } } }"
+    },
+    {
+      "name": "create escapes group",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "mutation { models { Book(create: [{ title: \"Orphaned\", year: 2022 }]) { title } } }"
+    },
+    {
+      "name": "nested create satisfies group after link",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Le Guin\" } }, input: { books: { create: [{ title: \"Linked\", year: 2023 }] } } }]) { name books(orderBy: [idASC]) { total } } } }"
+    },
+    {
+      "name": "nested create escapes other group",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Nobody\" } }, input: { books: { create: [{ title: \"Elsewhere\", year: 2024 }] } } }]) { name } } }"
+    },
+    {
+      "name": "update any with deny branch",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { year: 2008 } }]) { title year } } }"
+    },
+    {
+      "name": "after",
+      "context": {
+        "user": {
+          "id": 1,
+          "groupIds": [
+            1,
+            2
+          ]
+        }
+      },
+      "query": "{ models { Book(orderBy: [idASC]) { total edges { node { title year } } } } }"
+    }
+  ]
+}

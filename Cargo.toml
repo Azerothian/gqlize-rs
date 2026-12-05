@@ -1,0 +1,42 @@
+[package]
+name = "gqlize"
+description = "A Rust port of gqlize: the same GraphQL schema, byte for byte, and the same answers on the wire, from gqlize-style model definitions over SeaORM (through ormize)."
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.85"
+repository = "https://github.com/Azerothian/gqlize-rs"
+publish = false
+
+[features]
+# More SeaORM backends (SQLite is always on through ormize's defaults).
+postgres = ["ormize/postgres"]
+mysql = ["ormize/mysql"]
+
+[dependencies]
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "9a1a73e11b2f41ceb2fae097701c7d59c34bbe9e" }
+base64 = "0.22"
+sha2 = "0.11"
+futures-core = "0.3"
+futures-util = "0.3"
+flate2 = "1"
+tokio = { version = "1", default-features = false, features = ["sync", "time", "rt"] }
+indexmap = { version = "2", features = ["serde"] }
+sea-orm = { version = "2.0.4", default-features = false, features = ["runtime-tokio", "macros", "with-json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "macros", "rt-multi-thread"] }
+# the conformance tests also run on Postgres (GQLIZE_PG_URL) and MySQL (GQLIZE_MYSQL_URL)
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "9a1a73e11b2f41ceb2fae097701c7d59c34bbe9e", features = ["postgres", "mysql"] }
+
+[lints.clippy]
+await_holding_lock = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

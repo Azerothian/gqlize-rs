@@ -1,0 +1,216 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "classMethods": {
+        "countDone": {
+          "$fn": "async function(args){ return this.count({ where: { done: args.done === undefined ? true : args.done } }); }"
+        },
+        "byName": {
+          "$fn": "async function(args){ return this.findAll({ where: { name: args.name }, order: [['id','ASC']] }); }"
+        },
+        "first": {
+          "$fn": "async function(){ return this.findOne({ order: [['id','ASC']] }); }"
+        },
+        "rename": {
+          "$fn": "async function(args){ await this.update({ name: args.to }, { where: { name: args.from } }); return this.count({ where: { name: args.to } }); }"
+        }
+      },
+      "instanceMethods": {
+        "shout": {
+          "$fn": "function(args){ return this.name.toUpperCase() + (args.suffix || ''); }"
+        },
+        "pair": {
+          "$fn": "function(){ return [this.id, this.name.length]; }"
+        }
+      },
+      "comments": {
+        "classMethods": {
+          "countDone": "How many tasks are done"
+        },
+        "fields": {
+          "shout": "The name, loudly"
+        }
+      },
+      "deprecations": {
+        "classMethods": {
+          "first": "Use byName"
+        }
+      },
+      "expose": {
+        "classMethods": {
+          "query": {
+            "countDone": {
+              "type": {
+                "$type": "Int!"
+              },
+              "args": {
+                "done": {
+                  "type": {
+                    "$type": "Boolean"
+                  }
+                }
+              }
+            },
+            "byName": {
+              "type": "Task[]",
+              "args": {
+                "name": {
+                  "type": {
+                    "$type": "String!"
+                  }
+                }
+              }
+            },
+            "first": {
+              "type": "Task"
+            }
+          },
+          "mutations": {
+            "rename": {
+              "type": {
+                "$type": "Int"
+              },
+              "args": {
+                "from": {
+                  "type": {
+                    "$type": "String!"
+                  }
+                },
+                "to": {
+                  "type": {
+                    "$type": "String!"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "instanceMethods": {
+          "query": {
+            "shout": {
+              "type": {
+                "$type": "String"
+              },
+              "args": {
+                "suffix": {
+                  "type": {
+                    "$type": "String"
+                  }
+                }
+              }
+            },
+            "pair": {
+              "type": {
+                "$type": "[Int]"
+              },
+              "deprecated": "Not useful"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "class count",
+      "query": "{ classMethods { Task { countDone a: countDone(done: false) } } }"
+    },
+    {
+      "name": "class rows",
+      "query": "{ classMethods { Task { byName(name: \"Sweep\") { id name item { label } } first { name } } } }"
+    },
+    {
+      "name": "instance methods",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name shout loud: shout(suffix: \"!\") pair } } } } }"
+    },
+    {
+      "name": "class mutation",
+      "query": "mutation { classMethods { Task { rename(from: \"Sweep\", to: \"Mop\") } } }"
+    },
+    {
+      "name": "after mutation",
+      "query": "{ classMethods { Task { byName(name: \"Mop\") { name } } } }"
+    },
+    {
+      "name": "introspect",
+      "query": "{ __type(name: \"TaskQueryClassMethods\") { fields(includeDeprecated: true) { name description isDeprecated args { name type { name kind ofType { name } } } } } }"
+    }
+  ]
+}

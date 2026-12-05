@@ -1,0 +1,902 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Task(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TaskOrderBy]\n    where: GQLTQueryTaskWhere\n  ): TaskList\n}\n\ntype TaskList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Task\"\"\"\n  edges: [TaskEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Task edge\"\"\"\ntype TaskEdge {\n  node: Task\n  cursor: String!\n}\n\ntype Task implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  name: String!\n  done: Boolean!\n}\n\nenum TaskOrderBy {\n  idASC\n  idDESC\n  nameASC\n  nameDESC\n  doneASC\n  doneDESC\n}\n\ninput GQLTQueryTaskWhere {\n  id: GQLTQueryTaskWhereid\n  name: GQLTQueryTaskWherename\n  done: GQLTQueryTaskWheredone\n  or: [GQLTQueryTaskWhere]\n  and: [GQLTQueryTaskWhere]\n}\n\ninput GQLTQueryTaskWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryTaskWherename {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryTaskWheredone {\n  eq: Boolean\n  ne: Boolean\n  gt: Boolean\n  gte: Boolean\n  lte: Boolean\n  lt: Boolean\n  not: Boolean\n  is: Boolean\n  like: Boolean\n  notLike: Boolean\n  iLike: Boolean\n  notILike: Boolean\n  startsWith: Boolean\n  endsWith: Boolean\n  substring: Boolean\n  in: [Boolean]\n  notIn: [Boolean]\n  contains: [Boolean]\n  contained: [Boolean]\n  between: [Boolean]\n  notBetween: [Boolean]\n  overlap: [Boolean]\n  adjacent: [Boolean]\n  strictLeft: [Boolean]\n  strictRight: [Boolean]\n  noExtendRight: [Boolean]\n  noExtendLeft: [Boolean]\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Task(\n    \"\"\"This will create a new element for Task\"\"\"\n    create: [TaskRequiredInput]\n\n    \"\"\"This will update a new element for Task\"\"\"\n    update: [TaskUpdateInput]\n\n    \"\"\"\n    This will find elements for Task and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [TaskSelectInput]\n\n    \"\"\"This will delete a new element for Task\"\"\"\n    delete: [GQLTQueryTaskWhere]\n  ): [Task]\n}\n\n\"\"\"\"\"\"\ninput TaskRequiredInput {\n  name: String!\n  done: Boolean\n}\n\n\"\"\"\"\"\"\ninput TaskUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskOptionalInput {\n  name: String\n  done: Boolean\n}\n\n\"\"\"\"\"\"\ninput TaskSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TaskOptionalInput\n}",
+  "cases": [
+    {
+      "name": "no args",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "first 2",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiwxXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "first 0",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "first -1",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "first 2000",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "last 2",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiw0XQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "after i1 first 2",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwyXQ==",
+                "endCursor": "WyJUYXNrIiwzXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "after i1",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwyXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "before i4 last 2",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwyXQ==",
+                "endCursor": "WyJUYXNrIiwzXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "before i1 last 2",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiwwXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "before i4",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": false,
+                "startCursor": "WyJUYXNrIiwwXQ==",
+                "endCursor": "WyJUYXNrIiwzXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "before i4 first 1",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwzXQ==",
+                "endCursor": "WyJUYXNrIiwzXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "after past end",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": null,
+                "endCursor": null
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "after i0 last 2",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwxXQ==",
+                "endCursor": "WyJUYXNrIiwyXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "first 2 last 1",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw2XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiw1XQ==",
+                "endCursor": "WyJUYXNrIiw2XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "before i0",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 0,
+              "edges": [],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": null,
+                "endCursor": null
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "unpadded cursor",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwxXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "string index cursor",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6,
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwzXQ==",
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw0XQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiw1XQ==",
+                  "node": {
+                    "name": "bravo"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": true,
+                "startCursor": "WyJUYXNrIiwyXQ==",
+                "endCursor": "WyJUYXNrIiw1XQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid cursor",
+      "response": {
+        "errors": [
+          {
+            "message": "Invalid cursor",
+            "locations": [
+              {
+                "line": 1,
+                "column": 12
+              }
+            ],
+            "path": [
+              "models",
+              "Task"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Task": null
+          }
+        }
+      }
+    },
+    {
+      "name": "other connection cursor",
+      "response": {
+        "errors": [
+          {
+            "message": "Cursor does not belong to the Task connection",
+            "locations": [
+              {
+                "line": 1,
+                "column": 12
+              }
+            ],
+            "path": [
+              "models",
+              "Task"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Task": null
+          }
+        }
+      }
+    },
+    {
+      "name": "orderBy name desc first 3",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "edges": [
+                {
+                  "cursor": "WyJUYXNrIiwwXQ==",
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwxXQ==",
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "cursor": "WyJUYXNrIiwyXQ==",
+                  "node": {
+                    "name": "delta"
+                  }
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "endCursor": "WyJUYXNrIiwyXQ=="
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "orderBy idDESC",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "edges": [
+                {
+                  "node": {
+                    "name": "bravo"
+                  }
+                },
+                {
+                  "node": {
+                    "name": "echo"
+                  }
+                },
+                {
+                  "node": {
+                    "name": "charlie"
+                  }
+                },
+                {
+                  "node": {
+                    "name": "foxtrot"
+                  }
+                },
+                {
+                  "node": {
+                    "name": "alpha"
+                  }
+                },
+                {
+                  "node": {
+                    "name": "delta"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "orderBy done then name",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "edges": [
+                {
+                  "node": {
+                    "name": "alpha",
+                    "done": true
+                  }
+                },
+                {
+                  "node": {
+                    "name": "charlie",
+                    "done": true
+                  }
+                },
+                {
+                  "node": {
+                    "name": "bravo",
+                    "done": false
+                  }
+                },
+                {
+                  "node": {
+                    "name": "delta",
+                    "done": false
+                  }
+                },
+                {
+                  "node": {
+                    "name": "echo",
+                    "done": false
+                  }
+                },
+                {
+                  "node": {
+                    "name": "foxtrot",
+                    "done": false
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "empty where result",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 0,
+              "edges": [],
+              "pageInfo": {
+                "hasNextPage": false,
+                "hasPreviousPage": false,
+                "startCursor": null,
+                "endCursor": null
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "count only",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "total": 6
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "schema": {
+    "extend": {
+      "query": {
+        "big": {
+          "type": {
+            "$type": "GQLTBigInt"
+          },
+          "args": {
+            "n": {
+              "type": {
+                "$type": "GQLTBigInt"
+              }
+            }
+          },
+          "resolve": {
+            "$fn": "(s, a) => (a.n === undefined ? null : a.n * 2n)"
+          }
+        },
+        "ip": {
+          "type": {
+            "$type": "IP"
+          },
+          "args": {
+            "v": {
+              "type": {
+                "$type": "IP"
+              }
+            }
+          },
+          "resolve": {
+            "$fn": "(s, a) => a.v"
+          }
+        },
+        "badIp": {
+          "type": {
+            "$type": "IP"
+          },
+          "resolve": {
+            "$fn": "() => '999.1.1.1'"
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "bigint literal",
+      "query": "{ big(n: \"9007199254740993\") }"
+    },
+    {
+      "name": "bigint int literal",
+      "query": "{ big(n: 5) }"
+    },
+    {
+      "name": "bigint bad string",
+      "query": "{ big(n: \"abc\") }"
+    },
+    {
+      "name": "bigint variable",
+      "query": "query ($n: GQLTBigInt) { big(n: $n) }",
+      "variables": {
+        "n": "12"
+      }
+    },
+    {
+      "name": "bigint bad variable",
+      "query": "query ($n: GQLTBigInt) { big(n: $n) }",
+      "variables": {
+        "n": "x1"
+      }
+    },
+    {
+      "name": "ip ok",
+      "query": "{ ip(v: \"10.0.0.1/8\") six: ip(v: \"::1\") }"
+    },
+    {
+      "name": "ip bad literal",
+      "query": "{ ip(v: \"300.1.1.1\") }"
+    },
+    {
+      "name": "ip int literal",
+      "query": "{ ip(v: 3) }"
+    },
+    {
+      "name": "ip bad variable",
+      "query": "query ($v: IP) { ip(v: $v) }",
+      "variables": {
+        "v": "nope"
+      }
+    },
+    {
+      "name": "ip number variable",
+      "query": "query ($v: IP) { ip(v: $v) }",
+      "variables": {
+        "v": 7
+      }
+    },
+    {
+      "name": "ip bad output",
+      "query": "{ badIp }"
+    }
+  ]
+}

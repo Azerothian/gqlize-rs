@@ -1,0 +1,143 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "instanceMethods": {
+        "stamp": {
+          "$fn": "function(){ return { name: this.name + ' [stamped]' }; }"
+        },
+        "prefix": {
+          "$fn": "function(args){ return { name: args.p + this.name }; }"
+        },
+        "finish": {
+          "$fn": "function(){ this.done = true; }"
+        }
+      },
+      "expose": {
+        "instanceMethods": {
+          "mutations": {
+            "stamp": {},
+            "prefix": {
+              "args": {
+                "p": {
+                  "type": {
+                    "$type": "String!"
+                  }
+                }
+              }
+            },
+            "finish": {}
+          }
+        }
+      },
+      "comments": {
+        "instanceMethods": {
+          "stamp": "Marks the name"
+        }
+      },
+      "deprecations": {
+        "instanceMethods": {
+          "finish": "Use done"
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "create apply",
+      "query": "mutation { models { Task(create: [{ name: \"new\" }], apply: { prefix: { p: \">\" }, stamp: true }) { name done } } }"
+    },
+    {
+      "name": "update apply",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Sweep\" } }, input: {} }], apply: { finish: true }) { name done } } }"
+    },
+    {
+      "name": "update apply with input",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Buy milk\" } }, input: { name: \"Milk\" } }], apply: { stamp: true }) { name } } }"
+    },
+    {
+      "name": "apply false skipped",
+      "query": "mutation { models { Task(create: [{ name: \"plain\" }], apply: { stamp: false }) { name } } }"
+    },
+    {
+      "name": "after",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name done } } } } }"
+    }
+  ]
+}

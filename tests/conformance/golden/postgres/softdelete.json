@@ -1,0 +1,370 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n\n    \"\"\"\n    Whether soft-deleted rows are excluded (the default), included, or returned on their own\n    \"\"\"\n    deleted: GQLTDeletedFilter\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\n\"\"\"How soft-deleted rows are treated by a read\"\"\"\nenum GQLTDeletedFilter {\n  \"\"\"Only live rows (the default)\"\"\"\n  EXCLUDE\n\n  \"\"\"Live and soft-deleted rows together\"\"\"\n  INCLUDE\n\n  \"\"\"Only soft-deleted rows — a trash view\"\"\"\n  ONLY\n}\n\ntype QueryModels {\n  Folder(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [FolderOrderBy]\n    where: GQLTQueryFolderWhere\n    include: [GQLTFolderIncludeObject]\n  ): FolderList\n  Note(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [NoteOrderBy]\n    where: GQLTQueryNoteWhere\n    include: [GQLTNoteIncludeObject]\n\n    \"\"\"\n    Whether soft-deleted rows are excluded (the default), included, or returned on their own\n    \"\"\"\n    deleted: GQLTDeletedFilter\n  ): NoteList\n}\n\ntype FolderList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Folder\"\"\"\n  edges: [FolderEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Folder edge\"\"\"\ntype FolderEdge {\n  node: Folder\n  cursor: String!\n}\n\ntype Folder implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  name: String!\n  createdAt: GQLTDate!\n  updatedAt: GQLTDate!\n  notes(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [NoteOrderBy]\n    where: GQLTQueryNoteWhere\n    include: [GQLTNoteIncludeObject]\n\n    \"\"\"\n    Whether soft-deleted rows are excluded (the default), included, or returned on their own\n    \"\"\"\n    deleted: GQLTDeletedFilter\n  ): NoteHasManyNotesList\n}\n\n\"\"\"\nA special custom Scalar type for Dates that converts to a ISO formatted string \n\"\"\"\nscalar GQLTDate\n\ntype NoteHasManyNotesList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for NoteHasManyNotes\"\"\"\n  edges: [NoteHasManyNotesEdge!]!\n}\n\n\"\"\"NoteHasManyNotes edge\"\"\"\ntype NoteHasManyNotesEdge {\n  node: Note\n  cursor: String!\n}\n\ntype Note implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  text: String!\n  createdAt: GQLTDate!\n  updatedAt: GQLTDate!\n  deletedAt: GQLTDate!\n\n  \"\"\"The ID of an object\"\"\"\n  folderId: ID\n  folder(\n    \"\"\"\n    When true, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n  ): Folder\n}\n\nenum NoteOrderBy {\n  idASC\n  idDESC\n  textASC\n  textDESC\n  createdAtASC\n  createdAtDESC\n  updatedAtASC\n  updatedAtDESC\n  deletedAtASC\n  deletedAtDESC\n  folderIdASC\n  folderIdDESC\n}\n\ninput GQLTQueryNoteWhere {\n  id: GQLTQueryNoteWhereid\n  text: GQLTQueryNoteWheretext\n  createdAt: GQLTQueryNoteWherecreatedAt\n  updatedAt: GQLTQueryNoteWhereupdatedAt\n  deletedAt: GQLTQueryNoteWheredeletedAt\n  folderId: GQLTQueryNoteWherefolderId\n  or: [GQLTQueryNoteWhere]\n  and: [GQLTQueryNoteWhere]\n}\n\ninput GQLTQueryNoteWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryNoteWheretext {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryNoteWherecreatedAt {\n  eq: GQLTDate\n  ne: GQLTDate\n  gt: GQLTDate\n  gte: GQLTDate\n  lte: GQLTDate\n  lt: GQLTDate\n  not: GQLTDate\n  is: GQLTDate\n  like: GQLTDate\n  notLike: GQLTDate\n  iLike: GQLTDate\n  notILike: GQLTDate\n  startsWith: GQLTDate\n  endsWith: GQLTDate\n  substring: GQLTDate\n  in: [GQLTDate]\n  notIn: [GQLTDate]\n  contains: [GQLTDate]\n  contained: [GQLTDate]\n  between: [GQLTDate]\n  notBetween: [GQLTDate]\n  overlap: [GQLTDate]\n  adjacent: [GQLTDate]\n  strictLeft: [GQLTDate]\n  strictRight: [GQLTDate]\n  noExtendRight: [GQLTDate]\n  noExtendLeft: [GQLTDate]\n}\n\ninput GQLTQueryNoteWhereupdatedAt {\n  eq: GQLTDate\n  ne: GQLTDate\n  gt: GQLTDate\n  gte: GQLTDate\n  lte: GQLTDate\n  lt: GQLTDate\n  not: GQLTDate\n  is: GQLTDate\n  like: GQLTDate\n  notLike: GQLTDate\n  iLike: GQLTDate\n  notILike: GQLTDate\n  startsWith: GQLTDate\n  endsWith: GQLTDate\n  substring: GQLTDate\n  in: [GQLTDate]\n  notIn: [GQLTDate]\n  contains: [GQLTDate]\n  contained: [GQLTDate]\n  between: [GQLTDate]\n  notBetween: [GQLTDate]\n  overlap: [GQLTDate]\n  adjacent: [GQLTDate]\n  strictLeft: [GQLTDate]\n  strictRight: [GQLTDate]\n  noExtendRight: [GQLTDate]\n  noExtendLeft: [GQLTDate]\n}\n\ninput GQLTQueryNoteWheredeletedAt {\n  eq: GQLTDate\n  ne: GQLTDate\n  gt: GQLTDate\n  gte: GQLTDate\n  lte: GQLTDate\n  lt: GQLTDate\n  not: GQLTDate\n  is: GQLTDate\n  like: GQLTDate\n  notLike: GQLTDate\n  iLike: GQLTDate\n  notILike: GQLTDate\n  startsWith: GQLTDate\n  endsWith: GQLTDate\n  substring: GQLTDate\n  in: [GQLTDate]\n  notIn: [GQLTDate]\n  contains: [GQLTDate]\n  contained: [GQLTDate]\n  between: [GQLTDate]\n  notBetween: [GQLTDate]\n  overlap: [GQLTDate]\n  adjacent: [GQLTDate]\n  strictLeft: [GQLTDate]\n  strictRight: [GQLTDate]\n  noExtendRight: [GQLTDate]\n  noExtendLeft: [GQLTDate]\n}\n\ninput GQLTQueryNoteWherefolderId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTNoteIncludeObject {\n  folder: GQLTNoteIncludefolderObject\n}\n\ninput GQLTNoteIncludefolderObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryFolderWhere\n  orderBy: [FolderOrderBy]\n  include: [GQLTFolderIncludeObject]\n}\n\ninput GQLTQueryFolderWhere {\n  id: GQLTQueryFolderWhereid\n  name: GQLTQueryFolderWherename\n  createdAt: GQLTQueryFolderWherecreatedAt\n  updatedAt: GQLTQueryFolderWhereupdatedAt\n  or: [GQLTQueryFolderWhere]\n  and: [GQLTQueryFolderWhere]\n}\n\ninput GQLTQueryFolderWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryFolderWherename {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryFolderWherecreatedAt {\n  eq: GQLTDate\n  ne: GQLTDate\n  gt: GQLTDate\n  gte: GQLTDate\n  lte: GQLTDate\n  lt: GQLTDate\n  not: GQLTDate\n  is: GQLTDate\n  like: GQLTDate\n  notLike: GQLTDate\n  iLike: GQLTDate\n  notILike: GQLTDate\n  startsWith: GQLTDate\n  endsWith: GQLTDate\n  substring: GQLTDate\n  in: [GQLTDate]\n  notIn: [GQLTDate]\n  contains: [GQLTDate]\n  contained: [GQLTDate]\n  between: [GQLTDate]\n  notBetween: [GQLTDate]\n  overlap: [GQLTDate]\n  adjacent: [GQLTDate]\n  strictLeft: [GQLTDate]\n  strictRight: [GQLTDate]\n  noExtendRight: [GQLTDate]\n  noExtendLeft: [GQLTDate]\n}\n\ninput GQLTQueryFolderWhereupdatedAt {\n  eq: GQLTDate\n  ne: GQLTDate\n  gt: GQLTDate\n  gte: GQLTDate\n  lte: GQLTDate\n  lt: GQLTDate\n  not: GQLTDate\n  is: GQLTDate\n  like: GQLTDate\n  notLike: GQLTDate\n  iLike: GQLTDate\n  notILike: GQLTDate\n  startsWith: GQLTDate\n  endsWith: GQLTDate\n  substring: GQLTDate\n  in: [GQLTDate]\n  notIn: [GQLTDate]\n  contains: [GQLTDate]\n  contained: [GQLTDate]\n  between: [GQLTDate]\n  notBetween: [GQLTDate]\n  overlap: [GQLTDate]\n  adjacent: [GQLTDate]\n  strictLeft: [GQLTDate]\n  strictRight: [GQLTDate]\n  noExtendRight: [GQLTDate]\n  noExtendLeft: [GQLTDate]\n}\n\nenum FolderOrderBy {\n  idASC\n  idDESC\n  nameASC\n  nameDESC\n  createdAtASC\n  createdAtDESC\n  updatedAtASC\n  updatedAtDESC\n}\n\ninput GQLTFolderIncludeObject {\n  notes: GQLTFolderIncludenotesObject\n}\n\ninput GQLTFolderIncludenotesObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  Whether soft-deleted rows are excluded (the default), included, or returned on their own\n  \"\"\"\n  deleted: GQLTDeletedFilter\n  orderBy: [NoteOrderBy]\n  include: [GQLTNoteIncludeObject]\n}\n\ntype NoteList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Note\"\"\"\n  edges: [NoteEdge!]!\n}\n\n\"\"\"Note edge\"\"\"\ntype NoteEdge {\n  node: Note\n  cursor: String!\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Folder(\n    \"\"\"This will create a new element for Folder\"\"\"\n    create: [FolderRequiredInput]\n\n    \"\"\"This will update a new element for Folder\"\"\"\n    update: [FolderUpdateInput]\n\n    \"\"\"\n    This will find elements for Folder and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [FolderSelectInput]\n\n    \"\"\"This will delete a new element for Folder\"\"\"\n    delete: [GQLTQueryFolderWhere]\n  ): [Folder]\n  Note(\n    \"\"\"This will create a new element for Note\"\"\"\n    create: [NoteRequiredInput]\n\n    \"\"\"This will update a new element for Note\"\"\"\n    update: [NoteUpdateInput]\n\n    \"\"\"\n    This will find elements for Note and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [NoteSelectInput]\n\n    \"\"\"This will delete a new element for Note\"\"\"\n    delete: [GQLTQueryNoteWhere]\n\n    \"\"\"This will restore soft-deleted elements for Note\"\"\"\n    restore: [GQLTQueryNoteWhere]\n  ): [Note]\n}\n\n\"\"\"\"\"\"\ninput FolderRequiredInput {\n  name: String!\n  createdAt: GQLTDate\n  updatedAt: GQLTDate\n\n  \"\"\"This is the mutation object for FolderNotesHasMany\"\"\"\n  notes: FolderNotesHasManyInput\n}\n\n\"\"\"\"\"\"\ninput FolderNotesHasManyInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Folder\n  \"\"\"\n  create: [NoteRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Folder\n  \"\"\"\n  update: [FolderNotesUpdate]\n\n  \"\"\"\n  This will add any matching elements with a relationship to the current Folder\n  \"\"\"\n  add: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will replace the entire notes set with the matching existing elements\n  \"\"\"\n  set: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Folder\n  \"\"\"\n  remove: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Folder\n  \"\"\"\n  delete: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Folder\n  \"\"\"\n  restore: [GQLTQueryNoteWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [FolderNotesSelect]\n}\n\n\"\"\"\"\"\"\ninput NoteRequiredInput {\n  text: String!\n  createdAt: GQLTDate\n  updatedAt: GQLTDate\n  deletedAt: GQLTDate\n\n  \"\"\"This is the mutation object for NoteFolderBelongsTo\"\"\"\n  folder: NoteFolderBelongsToInput\n}\n\n\"\"\"\"\"\"\ninput NoteFolderBelongsToInput {\n  \"\"\"This will create a new element with a relationship to the current Note\"\"\"\n  create: FolderRequiredInput\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Note\n  \"\"\"\n  update: NoteFolderUpdate\n\n  \"\"\"This will associate an existing matching element with the current Note\"\"\"\n  set: GQLTQueryFolderWhere\n\n  \"\"\"When true, this will disassociate the current folder from the Note\"\"\"\n  remove: Boolean\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Note\n  \"\"\"\n  delete: GQLTQueryFolderWhere\n\n  \"\"\"This will restore the soft-deleted folder related to the current Note\"\"\"\n  restore: GQLTQueryFolderWhere\n\n  \"\"\"\n  This will find the matching related folder and run relationship mutations on it without modifying the element itself\n  \"\"\"\n  select: NoteFolderSelect\n}\n\n\"\"\"\"\"\"\ninput NoteFolderUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryFolderWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: FolderOptionalInput\n}\n\n\"\"\"\"\"\"\ninput FolderOptionalInput {\n  name: String\n  createdAt: GQLTDate\n  updatedAt: GQLTDate\n\n  \"\"\"This is the mutation object for FolderNotesHasMany\"\"\"\n  notes: FolderNotesHasManyInput\n}\n\n\"\"\"\"\"\"\ninput NoteFolderSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryFolderWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: FolderOptionalInput\n}\n\n\"\"\"\"\"\"\ninput FolderNotesUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: NoteOptionalInput\n}\n\n\"\"\"\"\"\"\ninput NoteOptionalInput {\n  text: String\n  createdAt: GQLTDate\n  updatedAt: GQLTDate\n  deletedAt: GQLTDate\n\n  \"\"\"This is the mutation object for NoteFolderBelongsTo\"\"\"\n  folder: NoteFolderBelongsToInput\n}\n\n\"\"\"\"\"\"\ninput FolderNotesSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: NoteOptionalInput\n}\n\n\"\"\"\"\"\"\ninput FolderUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryFolderWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: FolderOptionalInput\n}\n\n\"\"\"\"\"\"\ninput FolderSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryFolderWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: FolderOptionalInput\n}\n\n\"\"\"\"\"\"\ninput NoteUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: NoteOptionalInput\n}\n\n\"\"\"\"\"\"\ninput NoteSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryNoteWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: NoteOptionalInput\n}",
+  "cases": [
+    {
+      "name": "list excludes deleted",
+      "response": {
+        "errors": [
+          {
+            "message": "Cannot return null for non-nullable field Note.deletedAt.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 66
+              }
+            ],
+            "path": [
+              "models",
+              "Note",
+              "edges",
+              0,
+              "node",
+              "deletedAt"
+            ]
+          },
+          {
+            "message": "Cannot return null for non-nullable field Note.deletedAt.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 66
+              }
+            ],
+            "path": [
+              "models",
+              "Note",
+              "edges",
+              1,
+              "node",
+              "deletedAt"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Note": {
+              "total": 2,
+              "edges": [
+                {
+                  "node": null
+                },
+                {
+                  "node": null
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deleted INCLUDE",
+      "response": {
+        "errors": [
+          {
+            "message": "Cannot return null for non-nullable field Note.deletedAt.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 81
+              }
+            ],
+            "path": [
+              "models",
+              "Note",
+              "edges",
+              1,
+              "node",
+              "deletedAt"
+            ]
+          },
+          {
+            "message": "Cannot return null for non-nullable field Note.deletedAt.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 81
+              }
+            ],
+            "path": [
+              "models",
+              "Note",
+              "edges",
+              2,
+              "node",
+              "deletedAt"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Note": {
+              "total": 3,
+              "edges": [
+                {
+                  "node": {
+                    "text": "a",
+                    "deletedAt": "2026-01-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "node": null
+                },
+                {
+                  "node": null
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deleted ONLY",
+      "response": {
+        "data": {
+          "models": {
+            "Note": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "text": "a"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "soft delete",
+      "response": {
+        "data": {
+          "models": {
+            "Note": [
+              {
+                "text": "b",
+                "deletedAt": "2026-12-04T19:03:52.696Z",
+                "updatedAt": "2026-12-04T19:03:52.697Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "after soft delete",
+      "response": {
+        "data": {
+          "models": {
+            "Note": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "text": "c"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "nested deleted",
+      "response": {
+        "data": {
+          "models": {
+            "Folder": {
+              "edges": [
+                {
+                  "node": {
+                    "name": "Inbox",
+                    "notes": {
+                      "total": 3,
+                      "edges": [
+                        {
+                          "node": {
+                            "text": "a"
+                          }
+                        },
+                        {
+                          "node": {
+                            "text": "c"
+                          }
+                        },
+                        {
+                          "node": {
+                            "text": "b"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "include deleted",
+      "response": {
+        "data": {
+          "models": {
+            "Folder": {
+              "total": 1,
+              "edges": [
+                {
+                  "node": {
+                    "name": "Inbox"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "single deleted",
+      "response": {
+        "errors": [
+          {
+            "message": "Unknown argument \"deleted\" on field \"Note.folder\".",
+            "locations": [
+              {
+                "line": 1,
+                "column": 82
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "node of deleted row",
+      "response": {
+        "data": {
+          "node": null
+        }
+      }
+    },
+    {
+      "name": "node deleted INCLUDE",
+      "response": {
+        "data": {
+          "node": {
+            "text": "a"
+          }
+        }
+      }
+    },
+    {
+      "name": "restore",
+      "response": {
+        "errors": [
+          {
+            "message": "Cannot return null for non-nullable field Note.deletedAt.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 67
+              }
+            ],
+            "path": [
+              "models",
+              "Note",
+              0,
+              "deletedAt"
+            ]
+          }
+        ],
+        "data": {
+          "models": {
+            "Note": [
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "restore live row does nothing",
+      "response": {
+        "data": {
+          "models": {
+            "Note": []
+          }
+        }
+      }
+    },
+    {
+      "name": "nested restore",
+      "response": {
+        "data": {
+          "models": {
+            "Folder": [
+              {
+                "name": "Inbox",
+                "notes": {
+                  "total": 3
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "create sets timestamps",
+      "response": {
+        "data": {
+          "models": {
+            "Folder": [
+              {
+                "name": "Fresh",
+                "createdAt": "2026-12-04T19:03:52.809Z",
+                "updatedAt": "2026-12-04T19:03:52.809Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "final",
+      "response": {
+        "data": {
+          "models": {
+            "Note": {
+              "total": 3,
+              "edges": [
+                {
+                  "node": {
+                    "text": "a"
+                  }
+                },
+                {
+                  "node": {
+                    "text": "b"
+                  }
+                },
+                {
+                  "node": {
+                    "text": "c"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

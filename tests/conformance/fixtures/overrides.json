@@ -1,0 +1,120 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "override": {
+        "name": {
+          "type": {
+            "$type": "String"
+          },
+          "description": "Loud name",
+          "output": {
+            "$fn": "(source) => source.name.toUpperCase()"
+          },
+          "input": {
+            "$fn": "(value) => (value === undefined ? undefined : value.trim())"
+          }
+        },
+        "done": {
+          "type": {
+            "$type": "Boolean"
+          }
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "override output",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name done } } } } }"
+    },
+    {
+      "name": "override input",
+      "query": "mutation { models { Task(create: [{ name: \"  padded  \" }]) { name done } } }"
+    },
+    {
+      "name": "stored trimmed",
+      "query": "{ models { Task(where: { name: { eq: \"padded\" } }) { total } } }"
+    },
+    {
+      "name": "input type",
+      "query": "{ __type(name: \"TaskRequiredInput\") { inputFields { name type { kind name ofType { name } } } } }"
+    }
+  ]
+}

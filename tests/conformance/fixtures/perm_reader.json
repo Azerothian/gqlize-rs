@@ -1,0 +1,185 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "role": "reader",
+    "rules": {
+      "reader": {
+        "model": "allow",
+        "query": "allow",
+        "field": {
+          "Author": "allow",
+          "Book": {
+            "title": "allow"
+          }
+        },
+        "relationship": {
+          "Author": {
+            "books": "allow"
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "allowed fields",
+      "query": "{ models { Author(orderBy: [idASC]) { edges { node { id name books(orderBy: [titleASC]) { edges { node { id title } } } } } } } }"
+    },
+    {
+      "name": "denied field",
+      "query": "{ models { Book { edges { node { year } } } } }"
+    },
+    {
+      "name": "denied where",
+      "query": "{ models { Book(where: { year: { gt: 2000 } }) { total } } }"
+    },
+    {
+      "name": "denied order",
+      "query": "{ models { Book(orderBy: [yearASC]) { total } } }"
+    },
+    {
+      "name": "denied relationship",
+      "query": "{ models { Book { edges { node { author { name } } } } } }"
+    },
+    {
+      "name": "denied include",
+      "query": "{ models { Author(include: [{ profile: {} }]) { total } } }"
+    },
+    {
+      "name": "no mutations",
+      "query": "mutation { models { Author(create: [{ name: \"x\" }]) { id } } }"
+    },
+    {
+      "name": "profile only id",
+      "query": "{ models { Profile { edges { node { id } } } } }"
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "gqlize": "1da633259e3f403a2247b7223a98fb773c061ac0",
+  "sdl": "schema {\n  query: RootQuery\n  mutation: Mutation\n}\n\ntype RootQuery {\n  \"\"\"Fetches an object given its ID\"\"\"\n  node(\n    \"\"\"The ID of an object\"\"\"\n    id: ID!\n  ): Node\n  models: QueryModels\n}\n\n\"\"\"An object with an ID\"\"\"\ninterface Node {\n  \"\"\"The id of the object.\"\"\"\n  id: ID!\n}\n\ntype QueryModels {\n  Task(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TaskOrderBy]\n    where: GQLTQueryTaskWhere\n    include: [GQLTTaskIncludeObject]\n  ): TaskList\n  Tag(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TagOrderBy]\n    where: GQLTQueryTagWhere\n    include: [GQLTTagIncludeObject]\n  ): TagList\n  Student(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [StudentOrderBy]\n    where: GQLTQueryStudentWhere\n    include: [GQLTStudentIncludeObject]\n  ): StudentList\n  Course(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [CourseOrderBy]\n    where: GQLTQueryCourseWhere\n    include: [GQLTCourseIncludeObject]\n  ): CourseList\n  Enrollment(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [EnrollmentOrderBy]\n    where: GQLTQueryEnrollmentWhere\n  ): EnrollmentList\n}\n\ntype TaskList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Task\"\"\"\n  edges: [TaskEdge!]!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  hasPreviousPage: Boolean!\n  startCursor: String\n  endCursor: String\n}\n\n\"\"\"Task edge\"\"\"\ntype TaskEdge {\n  node: Task\n  cursor: String!\n}\n\ntype Task implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  title: String!\n  tags(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TagOrderBy]\n    where: GQLTQueryTagWhere\n    include: [GQLTTagIncludeObject]\n  ): TagBelongsToManyTagsList\n}\n\ntype TagBelongsToManyTagsList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for TagBelongsToManyTags\"\"\"\n  edges: [TagBelongsToManyTagsEdge!]!\n}\n\n\"\"\"TagBelongsToManyTags edge\"\"\"\ntype TagBelongsToManyTagsEdge {\n  node: Tag\n  cursor: String!\n}\n\ntype Tag implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  label: String!\n  tasks(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [TaskOrderBy]\n    where: GQLTQueryTaskWhere\n    include: [GQLTTaskIncludeObject]\n  ): TaskBelongsToManyTasksList\n}\n\ntype TaskBelongsToManyTasksList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for TaskBelongsToManyTasks\"\"\"\n  edges: [TaskBelongsToManyTasksEdge!]!\n}\n\n\"\"\"TaskBelongsToManyTasks edge\"\"\"\ntype TaskBelongsToManyTasksEdge {\n  node: Task\n  cursor: String!\n}\n\nenum TaskOrderBy {\n  idASC\n  idDESC\n  titleASC\n  titleDESC\n}\n\ninput GQLTQueryTaskWhere {\n  id: GQLTQueryTaskWhereid\n  title: GQLTQueryTaskWheretitle\n  or: [GQLTQueryTaskWhere]\n  and: [GQLTQueryTaskWhere]\n}\n\ninput GQLTQueryTaskWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryTaskWheretitle {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTTaskIncludeObject {\n  tags: GQLTTaskIncludetagsObject\n}\n\ninput GQLTTaskIncludetagsObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryTagWhere\n  orderBy: [TagOrderBy]\n  include: [GQLTTagIncludeObject]\n}\n\ninput GQLTQueryTagWhere {\n  id: GQLTQueryTagWhereid\n  label: GQLTQueryTagWherelabel\n  or: [GQLTQueryTagWhere]\n  and: [GQLTQueryTagWhere]\n}\n\ninput GQLTQueryTagWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryTagWherelabel {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\nenum TagOrderBy {\n  idASC\n  idDESC\n  labelASC\n  labelDESC\n}\n\ninput GQLTTagIncludeObject {\n  tasks: GQLTTagIncludetasksObject\n}\n\ninput GQLTTagIncludetasksObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryTaskWhere\n  orderBy: [TaskOrderBy]\n  include: [GQLTTaskIncludeObject]\n}\n\ntype TagList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Tag\"\"\"\n  edges: [TagEdge!]!\n}\n\n\"\"\"Tag edge\"\"\"\ntype TagEdge {\n  node: Tag\n  cursor: String!\n}\n\ntype StudentList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Student\"\"\"\n  edges: [StudentEdge!]!\n}\n\n\"\"\"Student edge\"\"\"\ntype StudentEdge {\n  node: Student\n  cursor: String!\n}\n\ntype Student implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  name: String!\n  courses(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [CourseOrderBy]\n    where: GQLTQueryCourseWhere\n    include: [GQLTCourseIncludeObject]\n\n    \"\"\"Only links whose Enrollment row matches\"\"\"\n    throughWhere: GQLTQueryEnrollmentWhere\n\n    \"\"\"Order the links by Enrollment columns, before `orderBy`\"\"\"\n    throughOrderBy: [EnrollmentOrderBy]\n  ): StudentCourseBelongsToManyCoursesList\n}\n\ntype StudentCourseBelongsToManyCoursesList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for StudentCourseBelongsToManyCourses\"\"\"\n  edges: [StudentCourseBelongsToManyCoursesEdge!]!\n}\n\n\"\"\"StudentCourseBelongsToManyCourses edge\"\"\"\ntype StudentCourseBelongsToManyCoursesEdge {\n  node: Course\n  cursor: String!\n\n  \"\"\"The Enrollment row behind this link\"\"\"\n  through: Enrollment\n}\n\ntype Course implements Node {\n  \"\"\"The ID of an object\"\"\"\n  id: ID!\n  title: String!\n  students(\n    \"\"\"If provided it will return results after the provided cursor\"\"\"\n    after: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided the results will be the first ${amount} of records.\n    \"\"\"\n    first: Int\n\n    \"\"\"If provided it will return results before the provided cursor\"\"\"\n    before: String\n\n    \"\"\"\n    If provided the results will be the first ${amount} of records from provided cursor, if a cursor is not provided  the results will be the last ${amount} of records.\n    \"\"\"\n    last: Int\n\n    \"\"\"\n    When true and this is a nested relationship, the relation is eager-loaded as an INNER JOIN so parents without a matching related row are excluded.\n    \"\"\"\n    required: Boolean\n\n    \"\"\"\n    If provided this will sort the results by the supplied column and direction\n    \"\"\"\n    orderBy: [StudentOrderBy]\n    where: GQLTQueryStudentWhere\n    include: [GQLTStudentIncludeObject]\n\n    \"\"\"Only links whose Enrollment row matches\"\"\"\n    throughWhere: GQLTQueryEnrollmentWhere\n\n    \"\"\"Order the links by Enrollment columns, before `orderBy`\"\"\"\n    throughOrderBy: [EnrollmentOrderBy]\n  ): CourseStudentBelongsToManyStudentsList\n}\n\ntype CourseStudentBelongsToManyStudentsList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for CourseStudentBelongsToManyStudents\"\"\"\n  edges: [CourseStudentBelongsToManyStudentsEdge!]!\n}\n\n\"\"\"CourseStudentBelongsToManyStudents edge\"\"\"\ntype CourseStudentBelongsToManyStudentsEdge {\n  node: Student\n  cursor: String!\n\n  \"\"\"The Enrollment row behind this link\"\"\"\n  through: Enrollment\n}\n\ntype Enrollment {\n  grade: String!\n\n  \"\"\"The ID of an object\"\"\"\n  studentId: ID!\n\n  \"\"\"The ID of an object\"\"\"\n  courseId: ID!\n}\n\nenum StudentOrderBy {\n  idASC\n  idDESC\n  nameASC\n  nameDESC\n}\n\ninput GQLTQueryStudentWhere {\n  id: GQLTQueryStudentWhereid\n  name: GQLTQueryStudentWherename\n  or: [GQLTQueryStudentWhere]\n  and: [GQLTQueryStudentWhere]\n}\n\ninput GQLTQueryStudentWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryStudentWherename {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTStudentIncludeObject {\n  courses: GQLTStudentIncludecoursesObject\n}\n\ninput GQLTStudentIncludecoursesObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryCourseWhere\n  orderBy: [CourseOrderBy]\n  include: [GQLTCourseIncludeObject]\n}\n\ninput GQLTQueryCourseWhere {\n  id: GQLTQueryCourseWhereid\n  title: GQLTQueryCourseWheretitle\n  or: [GQLTQueryCourseWhere]\n  and: [GQLTQueryCourseWhere]\n}\n\ninput GQLTQueryCourseWhereid {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryCourseWheretitle {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\nenum CourseOrderBy {\n  idASC\n  idDESC\n  titleASC\n  titleDESC\n}\n\ninput GQLTCourseIncludeObject {\n  students: GQLTCourseIncludestudentsObject\n}\n\ninput GQLTCourseIncludestudentsObject {\n  required: Boolean\n  separate: Boolean\n  where: GQLTQueryStudentWhere\n  orderBy: [StudentOrderBy]\n  include: [GQLTStudentIncludeObject]\n}\n\ninput GQLTQueryEnrollmentWhere {\n  grade: GQLTQueryEnrollmentWheregrade\n  studentId: GQLTQueryEnrollmentWherestudentId\n  courseId: GQLTQueryEnrollmentWherecourseId\n  or: [GQLTQueryEnrollmentWhere]\n  and: [GQLTQueryEnrollmentWhere]\n}\n\ninput GQLTQueryEnrollmentWheregrade {\n  eq: String\n  ne: String\n  gt: String\n  gte: String\n  lte: String\n  lt: String\n  not: String\n  is: String\n  like: String\n  notLike: String\n  iLike: String\n  notILike: String\n  startsWith: String\n  endsWith: String\n  substring: String\n  in: [String]\n  notIn: [String]\n  contains: [String]\n  contained: [String]\n  between: [String]\n  notBetween: [String]\n  overlap: [String]\n  adjacent: [String]\n  strictLeft: [String]\n  strictRight: [String]\n  noExtendRight: [String]\n  noExtendLeft: [String]\n}\n\ninput GQLTQueryEnrollmentWherestudentId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\ninput GQLTQueryEnrollmentWherecourseId {\n  eq: ID\n  ne: ID\n  gt: ID\n  gte: ID\n  lte: ID\n  lt: ID\n  not: ID\n  is: ID\n  like: ID\n  notLike: ID\n  iLike: ID\n  notILike: ID\n  startsWith: ID\n  endsWith: ID\n  substring: ID\n  in: [ID]\n  notIn: [ID]\n  contains: [ID]\n  contained: [ID]\n  between: [ID]\n  notBetween: [ID]\n  overlap: [ID]\n  adjacent: [ID]\n  strictLeft: [ID]\n  strictRight: [ID]\n  noExtendRight: [ID]\n  noExtendLeft: [ID]\n}\n\nenum EnrollmentOrderBy {\n  gradeASC\n  gradeDESC\n  studentIdASC\n  studentIdDESC\n  courseIdASC\n  courseIdDESC\n}\n\ntype CourseList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Course\"\"\"\n  edges: [CourseEdge!]!\n}\n\n\"\"\"Course edge\"\"\"\ntype CourseEdge {\n  node: Course\n  cursor: String!\n}\n\ntype EnrollmentList {\n  \"\"\"Pager object for cursor based operations\"\"\"\n  pageInfo: PageInfo!\n\n  \"\"\"Total amount of records available\"\"\"\n  total: Int\n\n  \"\"\"List of edges for Enrollment\"\"\"\n  edges: [EnrollmentEdge!]!\n}\n\n\"\"\"Enrollment edge\"\"\"\ntype EnrollmentEdge {\n  node: Enrollment\n  cursor: String!\n}\n\ntype Mutation {\n  models: MutationModels\n}\n\ntype MutationModels {\n  Task(\n    \"\"\"This will create a new element for Task\"\"\"\n    create: [TaskRequiredInput]\n\n    \"\"\"This will update a new element for Task\"\"\"\n    update: [TaskUpdateInput]\n\n    \"\"\"\n    This will find elements for Task and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [TaskSelectInput]\n\n    \"\"\"This will delete a new element for Task\"\"\"\n    delete: [GQLTQueryTaskWhere]\n  ): [Task]\n  Tag(\n    \"\"\"This will create a new element for Tag\"\"\"\n    create: [TagRequiredInput]\n\n    \"\"\"This will update a new element for Tag\"\"\"\n    update: [TagUpdateInput]\n\n    \"\"\"\n    This will find elements for Tag and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [TagSelectInput]\n\n    \"\"\"This will delete a new element for Tag\"\"\"\n    delete: [GQLTQueryTagWhere]\n  ): [Tag]\n  Student(\n    \"\"\"This will create a new element for Student\"\"\"\n    create: [StudentRequiredInput]\n\n    \"\"\"This will update a new element for Student\"\"\"\n    update: [StudentUpdateInput]\n\n    \"\"\"\n    This will find elements for Student and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [StudentSelectInput]\n\n    \"\"\"This will delete a new element for Student\"\"\"\n    delete: [GQLTQueryStudentWhere]\n  ): [Student]\n  Course(\n    \"\"\"This will create a new element for Course\"\"\"\n    create: [CourseRequiredInput]\n\n    \"\"\"This will update a new element for Course\"\"\"\n    update: [CourseUpdateInput]\n\n    \"\"\"\n    This will find elements for Course and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [CourseSelectInput]\n\n    \"\"\"This will delete a new element for Course\"\"\"\n    delete: [GQLTQueryCourseWhere]\n  ): [Course]\n  Enrollment(\n    \"\"\"This will create a new element for Enrollment\"\"\"\n    create: [EnrollmentRequiredInput]\n\n    \"\"\"This will update a new element for Enrollment\"\"\"\n    update: [EnrollmentUpdateInput]\n\n    \"\"\"\n    This will find elements for Enrollment and run relationship mutations on them without modifying the elements themselves\n    \"\"\"\n    select: [EnrollmentSelectInput]\n\n    \"\"\"This will delete a new element for Enrollment\"\"\"\n    delete: [GQLTQueryEnrollmentWhere]\n  ): [Enrollment]\n}\n\n\"\"\"\"\"\"\ninput TaskRequiredInput {\n  title: String!\n\n  \"\"\"This is the mutation object for TaskTagsBelongsToMany\"\"\"\n  tags: TaskTagsBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput TaskTagsBelongsToManyInput {\n  \"\"\"This will create a new element with a relationship to the current Task\"\"\"\n  create: [TagRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Task\n  \"\"\"\n  update: [TaskTagsUpdate]\n\n  \"\"\"\n  This will add any matching elements with a relationship to the current Task\n  \"\"\"\n  add: [GQLTQueryTagWhere]\n\n  \"\"\"\n  This will replace the entire tags set with the matching existing elements\n  \"\"\"\n  set: [GQLTQueryTagWhere]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Task\n  \"\"\"\n  remove: [GQLTQueryTagWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Task\n  \"\"\"\n  delete: [GQLTQueryTagWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Task\n  \"\"\"\n  restore: [GQLTQueryTagWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [TaskTagsSelect]\n}\n\n\"\"\"\"\"\"\ninput TagRequiredInput {\n  label: String!\n\n  \"\"\"This is the mutation object for TagTasksBelongsToMany\"\"\"\n  tasks: TagTasksBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput TagTasksBelongsToManyInput {\n  \"\"\"This will create a new element with a relationship to the current Tag\"\"\"\n  create: [TaskRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Tag\n  \"\"\"\n  update: [TagTasksUpdate]\n\n  \"\"\"\n  This will add any matching elements with a relationship to the current Tag\n  \"\"\"\n  add: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will replace the entire tasks set with the matching existing elements\n  \"\"\"\n  set: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Tag\n  \"\"\"\n  remove: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Tag\n  \"\"\"\n  delete: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Tag\n  \"\"\"\n  restore: [GQLTQueryTaskWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [TagTasksSelect]\n}\n\n\"\"\"\"\"\"\ninput TagTasksUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskOptionalInput {\n  title: String\n\n  \"\"\"This is the mutation object for TaskTagsBelongsToMany\"\"\"\n  tags: TaskTagsBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput TagTasksSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskTagsUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryTagWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: TagOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TagOptionalInput {\n  label: String\n\n  \"\"\"This is the mutation object for TagTasksBelongsToMany\"\"\"\n  tasks: TagTasksBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput TaskTagsSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTagWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TagOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TaskSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTaskWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TaskOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TagUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryTagWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: TagOptionalInput\n}\n\n\"\"\"\"\"\"\ninput TagSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryTagWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: TagOptionalInput\n}\n\n\"\"\"\"\"\"\ninput StudentRequiredInput {\n  name: String!\n\n  \"\"\"This is the mutation object for StudentCoursesBelongsToMany\"\"\"\n  courses: StudentCoursesBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput StudentCoursesBelongsToManyInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Student\n  \"\"\"\n  create: [CourseRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Student\n  \"\"\"\n  update: [StudentCoursesUpdate]\n\n  \"\"\"\n  This will add any matching existing elements (with optional through attributes) to the current Student\n  \"\"\"\n  add: [StudentCoursesAddThrough]\n\n  \"\"\"\n  This will replace the entire courses set with the matching existing elements (with optional through attributes)\n  \"\"\"\n  set: [StudentCoursesAddThrough]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Student\n  \"\"\"\n  remove: [GQLTQueryCourseWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Student\n  \"\"\"\n  delete: [GQLTQueryCourseWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Student\n  \"\"\"\n  restore: [GQLTQueryCourseWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [StudentCoursesSelect]\n}\n\n\"\"\"\"\"\"\ninput CourseRequiredInput {\n  title: String!\n\n  \"\"\"This is the mutation object for CourseStudentsBelongsToMany\"\"\"\n  students: CourseStudentsBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput CourseStudentsBelongsToManyInput {\n  \"\"\"\n  This will create a new element with a relationship to the current Course\n  \"\"\"\n  create: [StudentRequiredInput]\n\n  \"\"\"\n  This will update any matching elements that have a relationship to the current Course\n  \"\"\"\n  update: [CourseStudentsUpdate]\n\n  \"\"\"\n  This will add any matching existing elements (with optional through attributes) to the current Course\n  \"\"\"\n  add: [CourseStudentsAddThrough]\n\n  \"\"\"\n  This will replace the entire students set with the matching existing elements (with optional through attributes)\n  \"\"\"\n  set: [CourseStudentsAddThrough]\n\n  \"\"\"\n  This will remove the relationship from any matching elements from the current Course\n  \"\"\"\n  remove: [GQLTQueryStudentWhere]\n\n  \"\"\"\n  This will delete any matching elements that have a relationship with the current Course\n  \"\"\"\n  delete: [GQLTQueryStudentWhere]\n\n  \"\"\"\n  This will restore any soft-deleted matching elements related to the current Course\n  \"\"\"\n  restore: [GQLTQueryStudentWhere]\n\n  \"\"\"\n  This will find matching related elements and run relationship mutations on them without modifying the elements themselves\n  \"\"\"\n  select: [CourseStudentsSelect]\n}\n\n\"\"\"\"\"\"\ninput CourseStudentsUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryStudentWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: StudentOptionalInput\n}\n\n\"\"\"\"\"\"\ninput StudentOptionalInput {\n  name: String\n\n  \"\"\"This is the mutation object for StudentCoursesBelongsToMany\"\"\"\n  courses: StudentCoursesBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput CourseStudentsAddThrough {\n  \"\"\"Filter used to find the existing elements to associate\"\"\"\n  where: GQLTQueryStudentWhere\n\n  \"\"\"\n  Attribute values to write on the join table for the associated elements\n  \"\"\"\n  through: CourseStudentsThroughInput\n}\n\n\"\"\"Column values written on the Enrollment join row\"\"\"\ninput CourseStudentsThroughInput {\n  grade: String\n}\n\n\"\"\"\"\"\"\ninput CourseStudentsSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryStudentWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: StudentOptionalInput\n}\n\n\"\"\"\"\"\"\ninput StudentCoursesUpdate {\n  \"\"\"This will apply a filter to your mutation\"\"\"\n  where: GQLTQueryCourseWhere\n\n  \"\"\"\n  This will update the items that you targeted with the filter in the where element\n  \"\"\"\n  input: CourseOptionalInput\n}\n\n\"\"\"\"\"\"\ninput CourseOptionalInput {\n  title: String\n\n  \"\"\"This is the mutation object for CourseStudentsBelongsToMany\"\"\"\n  students: CourseStudentsBelongsToManyInput\n}\n\n\"\"\"\"\"\"\ninput StudentCoursesAddThrough {\n  \"\"\"Filter used to find the existing elements to associate\"\"\"\n  where: GQLTQueryCourseWhere\n\n  \"\"\"\n  Attribute values to write on the join table for the associated elements\n  \"\"\"\n  through: StudentCoursesThroughInput\n}\n\n\"\"\"Column values written on the Enrollment join row\"\"\"\ninput StudentCoursesThroughInput {\n  grade: String\n}\n\n\"\"\"\"\"\"\ninput StudentCoursesSelect {\n  \"\"\"\n  Filter used to find the existing related elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryCourseWhere\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: CourseOptionalInput\n}\n\n\"\"\"\"\"\"\ninput StudentUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryStudentWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: StudentOptionalInput\n}\n\n\"\"\"\"\"\"\ninput StudentSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryStudentWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: StudentOptionalInput\n}\n\n\"\"\"\"\"\"\ninput CourseUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryCourseWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: CourseOptionalInput\n}\n\n\"\"\"\"\"\"\ninput CourseSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryCourseWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: CourseOptionalInput\n}\n\n\"\"\"\"\"\"\ninput EnrollmentRequiredInput {\n  grade: String!\n}\n\n\"\"\"\"\"\"\ninput EnrollmentUpdateInput {\n  \"\"\"\n  If provided this will restrict to changes to only the elements that match\n  \"\"\"\n  where: GQLTQueryEnrollmentWhere\n\n  \"\"\"\n  If provided this will restrict the changes to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"This is the input for the data\"\"\"\n  input: EnrollmentOptionalInput\n}\n\n\"\"\"\"\"\"\ninput EnrollmentOptionalInput {\n  grade: String\n}\n\n\"\"\"\"\"\"\ninput EnrollmentSelectInput {\n  \"\"\"\n  Filter used to find the existing elements to run relationship mutations on\n  \"\"\"\n  where: GQLTQueryEnrollmentWhere\n\n  \"\"\"\n  If provided this will restrict the selection to only the first amount of ${limit}\n  \"\"\"\n  limit: Int\n\n  \"\"\"\n  Relationship mutations to run on the selected elements. Scalar fields are ignored — the selected elements are not modified\n  \"\"\"\n  input: EnrollmentOptionalInput\n}",
+  "cases": [
+    {
+      "name": "plain read empty",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "edges": [
+                {
+                  "node": {
+                    "title": "t1",
+                    "tags": {
+                      "total": 0,
+                      "edges": []
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t2",
+                    "tags": {
+                      "total": 0,
+                      "edges": []
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t3",
+                    "tags": {
+                      "total": 0,
+                      "edges": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "plain add",
+      "response": {
+        "data": {
+          "models": {
+            "Task": [
+              {
+                "title": "t1",
+                "tags": {
+                  "total": 2,
+                  "edges": [
+                    {
+                      "node": {
+                        "label": "red"
+                      }
+                    },
+                    {
+                      "node": {
+                        "label": "blue"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "plain set",
+      "response": {
+        "data": {
+          "models": {
+            "Task": [
+              {
+                "title": "t2",
+                "tags": {
+                  "edges": [
+                    {
+                      "node": {
+                        "label": "blue"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "inverse read",
+      "response": {
+        "data": {
+          "models": {
+            "Tag": {
+              "edges": [
+                {
+                  "node": {
+                    "label": "red",
+                    "tasks": {
+                      "total": 1,
+                      "edges": [
+                        {
+                          "node": {
+                            "title": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "label": "blue",
+                    "tasks": {
+                      "total": 2,
+                      "edges": [
+                        {
+                          "node": {
+                            "title": "t1"
+                          }
+                        },
+                        {
+                          "node": {
+                            "title": "t2"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "plain remove",
+      "response": {
+        "data": {
+          "models": {
+            "Task": [
+              {
+                "title": "t1",
+                "tags": {
+                  "edges": [
+                    {
+                      "node": {
+                        "label": "blue"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "plain create nested",
+      "response": {
+        "data": {
+          "models": {
+            "Task": [
+              {
+                "title": "t4",
+                "tags": {
+                  "edges": [
+                    {
+                      "node": {
+                        "label": "green"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "tag filter where",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "edges": [
+                {
+                  "node": {
+                    "title": "t1",
+                    "tags": {
+                      "total": 1
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t2",
+                    "tags": {
+                      "total": 1
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t3",
+                    "tags": {
+                      "total": 0
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t4",
+                    "tags": {
+                      "total": 0
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "required btm",
+      "response": {
+        "data": {
+          "models": {
+            "Task": {
+              "edges": [
+                {
+                  "node": {
+                    "title": "t1",
+                    "tags": {
+                      "total": 1
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t2",
+                    "tags": {
+                      "total": 1
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "title": "t4",
+                    "tags": {
+                      "total": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "through read",
+      "response": {
+        "data": {
+          "models": {
+            "Student": {
+              "edges": [
+                {
+                  "node": {
+                    "name": "Ann",
+                    "courses": {
+                      "total": 2,
+                      "edges": [
+                        {
+                          "node": {
+                            "title": "Maths"
+                          },
+                          "through": {
+                            "grade": "A"
+                          }
+                        },
+                        {
+                          "node": {
+                            "title": "Art"
+                          },
+                          "through": {
+                            "grade": "B"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "name": "Bo",
+                    "courses": {
+                      "total": 1,
+                      "edges": [
+                        {
+                          "node": {
+                            "title": "Maths"
+                          },
+                          "through": {
+                            "grade": "C"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "through where",
+      "response": {
+        "data": {
+          "models": {
+            "Student": {
+              "edges": [
+                {
+                  "node": {
+                    "name": "Ann",
+                    "courses": {
+                      "total": 1,
+                      "edges": [
+                        {
+                          "node": {
+                            "title": "Maths"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "node": {
+                    "name": "Bo",
+                    "courses": {
+                      "total": 0,
+                      "edges": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "through add",
+      "response": {
+        "data": {
+          "models": {
+            "Student": [
+              {
+                "name": "Bo",
+                "courses": {
+                  "edges": [
+                    {
+                      "node": {
+                        "title": "Maths"
+                      },
+                      "through": {
+                        "grade": "C"
+                      }
+                    },
+                    {
+                      "node": {
+                        "title": "Art"
+                      },
+                      "through": {
+                        "grade": "D"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "join model listed",
+      "response": {
+        "errors": [
+          {
+            "message": "Value \"idASC\" does not exist in \"EnrollmentOrderBy\" enum.",
+            "locations": [
+              {
+                "line": 1,
+                "column": 33
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

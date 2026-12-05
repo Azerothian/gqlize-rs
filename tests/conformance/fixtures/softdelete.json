@@ -1,0 +1,154 @@
+{
+  "definitions": [
+    {
+      "name": "Folder",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Note",
+          "name": "notes",
+          "options": {
+            "foreignKey": "folderId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Note",
+      "define": {
+        "text": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "paranoid": true
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Folder",
+          "name": "folder",
+          "options": {
+            "foreignKey": "folderId"
+          }
+        }
+      ]
+    }
+  ],
+  "seed": [
+    {
+      "model": "Folder",
+      "rows": [
+        {
+          "name": "Inbox"
+        }
+      ]
+    },
+    {
+      "model": "Note",
+      "rows": [
+        {
+          "text": "a",
+          "folderId": 1,
+          "deletedAt": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "text": "b",
+          "folderId": 1
+        },
+        {
+          "text": "c",
+          "folderId": 1
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "list excludes deleted",
+      "query": "{ models { Note(orderBy: [idASC]) { total edges { node { id text deletedAt } } } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "deleted INCLUDE",
+      "query": "{ models { Note(orderBy: [idASC], deleted: INCLUDE) { total edges { node { text deletedAt } } } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "deleted ONLY",
+      "query": "{ models { Note(deleted: ONLY) { total edges { node { text } } } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "soft delete",
+      "query": "mutation { models { Note(delete: [{ text: { eq: \"b\" } }]) { text deletedAt updatedAt } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "after soft delete",
+      "query": "{ models { Note(orderBy: [idASC]) { total edges { node { text } } } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "nested deleted",
+      "query": "{ models { Folder { edges { node { name notes(deleted: INCLUDE) { total edges { node { text } } } } } } } }",
+      "compare": "unordered",
+      "deviation": "eager-loaded hasMany children come back in the database's join order in gqlize (Postgres: not by id); parton orders by primary key"
+    },
+    {
+      "name": "include deleted",
+      "query": "{ models { Folder(include: [{ notes: { deleted: ONLY } }]) { total edges { node { name } } } } }",
+      "compare": "mask-dates",
+      "dialects": {
+        "mysql": "gqlize on MySQL (no inline count): total is a separate COUNT from the pre-hook options over the joined eager relations, so it counts join rows; parton counts rows"
+      }
+    },
+    {
+      "name": "single deleted",
+      "query": "{ models { Note(deleted: INCLUDE, orderBy: [idASC]) { edges { node { text folder(deleted: INCLUDE) { name } } } } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "node of deleted row",
+      "query": "{ node(id: \"Tm90ZTox\") { ... on Note { text } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "node deleted INCLUDE",
+      "query": "{ node(id: \"Tm90ZTox\", deleted: INCLUDE) { ... on Note { text } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "restore",
+      "query": "mutation { models { Note(restore: [{ text: { eq: \"b\" } }]) { text deletedAt } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "restore live row does nothing",
+      "query": "mutation { models { Note(restore: [{ text: { eq: \"c\" } }]) { text } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "nested restore",
+      "query": "mutation { models { Folder(update: [{ where: { name: { eq: \"Inbox\" } }, input: { notes: { restore: [{ text: { eq: \"a\" } }] } } }]) { name notes { total } } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "create sets timestamps",
+      "query": "mutation { models { Folder(create: [{ name: \"Fresh\" }]) { name createdAt updatedAt } } }",
+      "compare": "mask-dates"
+    },
+    {
+      "name": "final",
+      "query": "{ models { Note(orderBy: [idASC]) { total edges { node { text } } } } }",
+      "compare": "mask-dates"
+    }
+  ]
+}

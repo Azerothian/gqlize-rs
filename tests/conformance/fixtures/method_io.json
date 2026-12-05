@@ -1,0 +1,173 @@
+{
+  "definitions": [
+    {
+      "name": "Item",
+      "define": {
+        "label": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Task",
+          "name": "tasks",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "done": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Item",
+          "name": "item",
+          "options": {
+            "foreignKey": "itemId"
+          }
+        }
+      ],
+      "instanceMethods": {
+        "onlyDone": {
+          "$fn": "function(){ return this.done; }"
+        },
+        "itemLabel": {
+          "$fn": "function(){ return this.item ? this.item.label : null; }"
+        },
+        "limitTo": {
+          "$fn": "function(){ return this.id; }"
+        }
+      },
+      "expose": {
+        "instanceMethods": {
+          "query": {
+            "onlyDone": {
+              "type": {
+                "$type": "Boolean"
+              },
+              "input": {
+                "$fn": "(params) => { params.where = { [Op.and]: [params.where || {}, { done: true }] }; return params; }"
+              }
+            },
+            "itemLabel": {
+              "type": {
+                "$type": "String"
+              },
+              "include": {
+                "item": {}
+              }
+            },
+            "limitTo": {
+              "type": {
+                "$type": "Int"
+              },
+              "args": {
+                "n": {
+                  "type": {
+                    "$type": "Int"
+                  }
+                }
+              },
+              "input": {
+                "$fn": "(params, { args }) => { params.limit = args.n; return params; }"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Item",
+      "rows": [
+        {
+          "label": "Groceries"
+        },
+        {
+          "label": "Chores"
+        }
+      ]
+    },
+    {
+      "model": "Task",
+      "rows": [
+        {
+          "name": "Buy milk",
+          "itemId": 1
+        },
+        {
+          "name": "Buy eggs",
+          "itemId": 1,
+          "done": true
+        },
+        {
+          "name": "Sweep",
+          "itemId": 2
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "input narrows the list",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name onlyDone } } } } }"
+    },
+    {
+      "name": "not selected, no input",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name } } } } }"
+    },
+    {
+      "name": "selected twice",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name a: onlyDone b: onlyDone } } } } }"
+    },
+    {
+      "name": "input with args",
+      "query": "{ models { Task(orderBy: [idASC]) { total edges { node { name limitTo(n: 2) } } } } }"
+    },
+    {
+      "name": "input in a nested list",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label tasks(orderBy: [idASC]) { total edges { node { name onlyDone } } } } } } } }"
+    },
+    {
+      "name": "input in a paged nested list",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { label tasks(first: 5, orderBy: [idASC]) { total edges { node { name onlyDone } } } } } } } }"
+    },
+    {
+      "name": "include loads the relation",
+      "query": "{ models { Task(orderBy: [idASC]) { edges { node { name itemLabel } } } } }"
+    },
+    {
+      "name": "include in a nested list",
+      "query": "{ models { Item(orderBy: [idASC]) { edges { node { tasks(orderBy: [idASC]) { edges { node { name itemLabel } } } } } } } }"
+    },
+    {
+      "name": "include through node",
+      "query": "{ node(id: \"VGFzazoz\") { ... on Task { name itemLabel } } }"
+    },
+    {
+      "name": "include from a mutation",
+      "query": "mutation { models { Task(update: [{ where: { name: { eq: \"Sweep\" } }, input: { done: true } }]) { name itemLabel } } }"
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "definitions": [
+    {
+      "name": "Author",
+      "define": {
+        "name": {
+          "type": "STRING",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "hasMany",
+          "model": "Book",
+          "name": "books",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        },
+        {
+          "type": "hasOne",
+          "model": "Profile",
+          "name": "profile",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Book",
+      "define": {
+        "title": {
+          "type": "STRING",
+          "allowNull": false
+        },
+        "year": {
+          "type": "INTEGER",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      },
+      "relationships": [
+        {
+          "type": "belongsTo",
+          "model": "Author",
+          "name": "author",
+          "options": {
+            "foreignKey": "authorId"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "define": {
+        "bio": {
+          "type": "TEXT",
+          "allowNull": false
+        }
+      },
+      "options": {
+        "timestamps": false
+      }
+    }
+  ],
+  "seed": [
+    {
+      "model": "Author",
+      "rows": [
+        {
+          "name": "Le Guin"
+        },
+        {
+          "name": "Banks"
+        },
+        {
+          "name": "Nobody"
+        }
+      ]
+    },
+    {
+      "model": "Book",
+      "rows": [
+        {
+          "title": "The Dispossessed",
+          "year": 1974,
+          "authorId": 1
+        },
+        {
+          "title": "Always Coming Home",
+          "year": 1985,
+          "authorId": 1
+        },
+        {
+          "title": "Lavinia",
+          "year": 2008,
+          "authorId": 1
+        },
+        {
+          "title": "Excession",
+          "year": 1996,
+          "authorId": 2
+        },
+        {
+          "title": "Surface Detail",
+          "year": 2010,
+          "authorId": 2
+        },
+        {
+          "title": "Orphan",
+          "year": 2001
+        }
+      ]
+    },
+    {
+      "model": "Profile",
+      "rows": [
+        {
+          "bio": "Anarres",
+          "authorId": 1
+        }
+      ]
+    }
+  ],
+  "ormize": {
+    "onScopeMiss": "throw"
+  },
+  "permissions": {
+    "role": "clerk",
+    "rules": {
+      "clerk": {
+        "scope": {
+          "Profile": {
+            "read": "none",
+            "write": "deny"
+          },
+          "Book": {
+            "write": {
+              "not": {
+                "own": "authorId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "options": {
+      "defaultDeny": false
+    }
+  },
+  "cases": [
+    {
+      "name": "update denied throws",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Profile(update: [{ where: { bio: { eq: \"Anarres\" } }, input: { bio: \"x\" } }]) { bio } } }"
+    },
+    {
+      "name": "create denied throws",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Profile(create: [{ bio: \"y\" }]) { bio } } }"
+    },
+    {
+      "name": "read still allowed",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "{ models { Profile { edges { node { bio } } } } }"
+    },
+    {
+      "name": "not own update",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Excession\" } }, input: { year: 1997 } }]) { title year } } }"
+    },
+    {
+      "name": "not own update own book silent",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Book(update: [{ where: { title: { eq: \"Lavinia\" } }, input: { year: 1 } }]) { title year } } }"
+    },
+    {
+      "name": "nested verb denied throws",
+      "context": {
+        "user": {
+          "id": 1
+        }
+      },
+      "query": "mutation { models { Author(update: [{ where: { name: { eq: \"Le Guin\" } }, input: { profile: { update: { input: { bio: \"z\" } } } } }]) { name } } }"
+    }
+  ]
+}
