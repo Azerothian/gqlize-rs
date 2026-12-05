@@ -112,8 +112,9 @@ pub struct SchemaOptions {
 pub struct ExtendCall {
     pub args: serde_json::Map<String, serde_json::Value>,
     pub context: serde_json::Value,
-    pub conn: sea_orm::DatabaseConnection,
-    /// `conn` as ormize's adapter connection (for its readers and writers).
+    /// The engine's SeaORM connection, when it runs on one.
+    pub conn: Option<sea_orm::DatabaseConnection>,
+    /// The engine's ormize adapter connection (for ormize readers and writers).
     pub pool: ormize::adapter::Pool,
     pub registry: Arc<Registry>,
 }

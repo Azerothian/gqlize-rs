@@ -7,7 +7,9 @@
 #
 # GQLIZE_SRC is the checkout conformance/regen.sh uses (installed and built).
 # CARGO runs cargo (default `cargo`); it must see this checkout at the same
-# path. CPUS / MEMORY set the limits (default 4 / 8g).
+# path. CPUS / MEMORY set the limits (default 4 / 8g). ADAPTERS lists the
+# gqlize-rs runs (`BENCH_ADAPTER`s; default `seaorm-entities seaorm diesel`);
+# the Diesel build links libpq and libsqlite3, so RS_IMAGE needs them.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
@@ -17,7 +19,8 @@ cpus=${CPUS:-4}; mem=${MEMORY:-8g}
 dialect=sqlite; [ -n "${BENCH_PG:-}" ] && dialect=postgres
 out="$here/results"; mkdir -p "$out"
 
-(cd "$root" && ${CARGO:-cargo} build --release --example bench --features postgres)
+adapters=${ADAPTERS:-seaorm-entities seaorm diesel}
+(cd "$root" && ${CARGO:-cargo} build --release --example bench --features postgres,diesel)
 bin=${BENCH_BIN:-$root/target/release/examples/bench}
 
 echo "gqlize (js) on $dialect..." >&2
@@ -28,8 +31,12 @@ docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id 
   -w /src/packages/gqlize "$image" \
   ./node_modules/.bin/tsx /bench/bench.ts /bench/workload.json > "$out/$dialect-js.jsonl"
 
-echo "gqlize-rs on $dialect..." >&2
-${RUN_RS:-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" -v "$(dirname "$bin"):/b:ro" -v "$here:/bench:ro" -e BENCH_PG="${BENCH_PG:-}" ${RS_IMAGE:-debian:bookworm-slim} /b/bench} /bench/workload.json \
-  > "$out/$dialect-rs.jsonl"
+rs_out=()
+for adapter in $adapters; do
+  echo "gqlize-rs ($adapter) on $dialect..." >&2
+  ${RUN_RS:-docker run --rm --network host --cpus "$cpus" --memory "$mem" -u "$(id -u):$(id -g)" -v "$(dirname "$bin"):/b:ro" -v "$here:/bench:ro" -e BENCH_PG="${BENCH_PG:-}" -e BENCH_ADAPTER="$adapter" ${RS_IMAGE:-debian:bookworm-slim} /b/bench} /bench/workload.json \
+    > "$out/$dialect-rs-$adapter.jsonl"
+  rs_out+=("$out/$dialect-rs-$adapter.jsonl")
+done
 
-python3 "$here/compare.py" "$out/$dialect-js.jsonl" "$out/$dialect-rs.jsonl" | tee "$out/$dialect.md"
+python3 "$here/compare.py" "$out/$dialect-js.jsonl" "${rs_out[@]}" | tee "$out/$dialect.md"

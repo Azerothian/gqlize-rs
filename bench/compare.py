@@ -1,25 +1,45 @@
-"""Compare two runner outputs (JSON lines) as a markdown table, and check
-that both gave the same first response for every query."""
+"""Compare runner outputs (JSON lines: gqlize first, then each gqlize-rs run)
+as markdown tables, and check that every run gave the same first response for
+every query."""
 import json, sys
 
 def load(p):
     return {r["name"]: r for r in map(json.loads, open(p))}
 
-js, rs = load(sys.argv[1]), load(sys.argv[2])
+js = load(sys.argv[1])
+runs = [load(p) for p in sys.argv[2:]]
+names = [next(iter(r.values()))["impl"].removeprefix("gqlize-rs/") for r in runs]
 dialect = next(iter(js.values()))["dialect"]
-print(f"### {dialect}\n")
-print("| query | js ops/s | rs ops/s | speed-up | js p50 / p99 (ms) | rs p50 / p99 (ms) | js ops/s x16 | rs ops/s x16 | speed-up x16 | errors x16 (js / rs) | same response |")
-print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |")
-ratio = lambda a, b: f"{a / b:.1f}x" if b else "n/a"
 ms = lambda us: f"{us / 1000:.2f}"
+x = lambda a, b: f"{a / b:.1f}x" if b else "n/a"
+
+for mode, title in (("seq", "one at a time"), ("conc", "16 in flight")):
+    print(f"### {dialect}: {title} (ops/s, speed-up over js)\n")
+    print("| query | js | " + " | ".join(names) + " |")
+    print("| --- | ---: | " + " | ".join("---:" for _ in names) + " |")
+    for name, j in js.items():
+        cells = [f"{r[name][mode]['ops']:.0f} ({x(r[name][mode]['ops'], j[mode]['ops'])})" for r in runs]
+        print(f"| {name} | {j[mode]['ops']:.0f} | " + " | ".join(cells) + " |")
+    print()
+
+print(f"### {dialect}: latency one at a time (p50 / p99 ms)\n")
+print("| query | js | " + " | ".join(names) + " |")
+print("| --- | ---: | " + " | ".join("---:" for _ in names) + " |")
 for name, j in js.items():
-    r = rs[name]
-    same = "yes" if j["first"] == r["first"] else "**no**"
-    print(f"| {name} | {j['seq']['ops']:.0f} | {r['seq']['ops']:.0f} | {r['seq']['ops'] / j['seq']['ops']:.1f}x"
-          f" | {ms(j['seq']['p50_us'])} / {ms(j['seq']['p99_us'])} | {ms(r['seq']['p50_us'])} / {ms(r['seq']['p99_us'])}"
-          f" | {j['conc']['ops']:.0f} | {r['conc']['ops']:.0f} | {ratio(r['conc']['ops'], j['conc']['ops'])} | {j['conc']['errors']} / {r['conc']['errors']} | {same} |")
-    if j["first"] != r["first"]:
-        print(f"\n<!-- {name}\njs: {json.dumps(j['first'])[:400]}\nrs: {json.dumps(r['first'])[:400]}\n-->", file=sys.stderr)
-    for side, x in (("js", j), ("rs", r)):
-        if x["conc"].get("sample"):
-            print(f"{name} ({side}) x16 error: {x['conc']['sample']}", file=sys.stderr)
+    cells = [f"{ms(r[name]['seq']['p50_us'])} / {ms(r[name]['seq']['p99_us'])}" for r in runs]
+    print(f"| {name} | {ms(j['seq']['p50_us'])} / {ms(j['seq']['p99_us'])} | " + " | ".join(cells) + " |")
+print()
+
+diff, errors = [], []
+for name, j in js.items():
+    for n, r in zip(names, runs):
+        if r[name]["first"] != j["first"]:
+            diff.append(f"{name} ({n})")
+            print(f"<!-- {name} ({n})\njs: {json.dumps(j['first'])[:400]}\nrs: {json.dumps(r[name]['first'])[:400]}\n-->", file=sys.stderr)
+        if r[name]["conc"].get("errors"):
+            errors.append(f"{name} ({n}): {r[name]['conc']['errors']} ({r[name]['conc'].get('sample')})")
+    if j["conc"].get("errors"):
+        errors.append(f"{name} (js): {j['conc']['errors']} ({j['conc'].get('sample')})")
+print("Same first response as gqlize for every query and run: " + ("yes" if not diff else "**no**: " + ", ".join(diff)))
+if errors:
+    print("\nFailed requests with 16 in flight: " + "; ".join(errors))

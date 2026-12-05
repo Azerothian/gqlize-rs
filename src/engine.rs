@@ -84,8 +84,11 @@ pub struct ConnPage {
 /// The engine behind one schema.
 pub struct Engine {
     pub registry: Arc<Registry>,
-    pub conn: DatabaseConnection,
-    /// `conn` as ormize's adapter connection (what its reads and writes run on).
+    /// The SeaORM connection, when the engine was built on one
+    /// ([`Engine::new`]).
+    pub conn: Option<DatabaseConnection>,
+    /// The ormize adapter connection every read and write runs on (SeaORM's,
+    /// or any other: [`Engine::with_pool`]).
     pub pool: ormize::adapter::Pool,
     /// gqlize's `options.permission` (gates re-checked per request, `scope`).
     pub permission: Option<Arc<dyn Permission>>,
@@ -444,12 +447,21 @@ fn truthy(v: Option<&Value>) -> bool {
 }
 
 impl Engine {
+    /// An engine on a SeaORM connection.
     pub fn new(registry: Arc<Registry>, conn: DatabaseConnection) -> Self {
+        let mut e = Self::with_pool(registry, ormize::adapter::sea_orm::pool(conn.clone()));
+        e.conn = Some(conn);
+        e
+    }
+
+    /// An engine on any ormize adapter connection (Diesel's, say). Models
+    /// built from SeaORM entities need SeaORM's ([`Engine::new`]).
+    pub fn with_pool(registry: Arc<Registry>, pool: ormize::adapter::Pool) -> Self {
         let visible = registry.models.keys().cloned().collect();
         Engine {
             registry,
-            pool: ormize::adapter::sea_orm::pool(conn.clone()),
-            conn,
+            pool,
+            conn: None,
             permission: None,
             visible,
             on_scope_miss: Default::default(),
@@ -554,7 +566,7 @@ impl Engine {
     /// set, the backend is Postgres and some model enables RLS.
     pub fn rls_active(&self) -> bool {
         self.rls.is_some()
-            && self.conn.get_database_backend() == sea_orm::DbBackend::Postgres
+            && self.pool.backend() == ormize::adapter::Backend::Postgres
             && self
                 .registry
                 .models
@@ -999,7 +1011,7 @@ impl Engine {
         // a backend without an inline count (MySQL) answers `total` with a
         // separate COUNT over the find's whole include tree (join rows); the
         // others fall back to one over its required includes
-        let inline_count = self.conn.get_database_backend() != sea_orm::DbBackend::MySql;
+        let inline_count = self.pool.backend() != ormize::adapter::Backend::MySql;
         let joins_all = self.join_plan(sc, m, field, &includes, &required, false)?;
         let joins_required = self.join_plan(sc, m, field, &includes, &required, true)?;
         let count_joins = if inline_count {

@@ -9,14 +9,21 @@
 //! Prints one JSON line per query: `{ impl, dialect, name, first, seq, conc }`.
 //! `BENCH_PG=postgres://user:pass@host:port` runs on Postgres (a database of
 //! its own, dropped afterwards; needs `--features postgres`); otherwise SQLite
-//! in memory.
+//! in memory (one connection).
+//!
+//! `BENCH_ADAPTER` picks how gqlize-rs reaches the database:
+//! `seaorm-entities` (default: SeaORM entities on ormize's SeaORM adapter),
+//! `seaorm` (the workload's gqlize definitions on the SeaORM adapter) or
+//! `diesel` (the same definitions on ormize's Diesel adapter; needs
+//! `--features diesel`).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gqlize::engine::Engine;
 use gqlize::exec::{Executor, Request};
-use gqlize::{Models, SchemaOptions};
+use gqlize::{Definition, Models, Registry, SchemaOptions};
+use ormize::adapter::Pool;
 use ormize::describe;
 use ormize::read::to_columns;
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection};
@@ -81,7 +88,7 @@ async fn main() {
         .nth(1)
         .expect("usage: bench <workload.json>");
     let w: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let pool: u32 = std::env::var("BENCH_POOL")
+    let pool_size: u32 = std::env::var("BENCH_POOL")
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(10);
@@ -96,7 +103,7 @@ async fn main() {
                     .await
                     .unwrap();
                 let mut o = ConnectOptions::new(format!("{url}/{db}"));
-                o.max_connections(pool).sqlx_logging(false);
+                o.max_connections(pool_size).sqlx_logging(false);
                 (
                     "postgres",
                     Database::connect(o).await.unwrap(),
@@ -117,20 +124,28 @@ async fn main() {
             }
         };
 
-    let registry = Arc::new(
-        Models::new()
+    let adapter = std::env::var("BENCH_ADAPTER").unwrap_or_else(|_| "seaorm-entities".into());
+    let registry = Arc::new(match adapter.as_str() {
+        "seaorm-entities" => Models::new()
             .model(describe::<item::Entity>("Item").has_many("tasks", item::Relation::Task))
             .model(describe::<task::Entity>("Task").belongs_to("item", task::Relation::Item))
             .registry()
             .unwrap(),
-    );
-    let backend = conn.get_database_backend();
-    let pool = ormize::adapter::sea_orm::pool(conn.clone());
+        _ => {
+            let defs: Vec<Definition> = serde_json::from_value(w["definitions"].clone()).unwrap();
+            Registry::new(defs).unwrap()
+        }
+    });
+    let pool: Pool = match adapter.as_str() {
+        "seaorm-entities" | "seaorm" => ormize::adapter::sea_orm::pool(conn.clone()),
+        "diesel" => diesel_pool(dialect, admin.is_some().then_some(&db), pool_size),
+        other => panic!("unknown BENCH_ADAPTER {other}"),
+    };
+    let backend = pool.backend();
     for name in ["Item", "Task"] {
         let m = registry.model(name).unwrap();
-        conn.execute(&m.entity.as_ref().unwrap().0.create_table(backend.into()))
-            .await
-            .unwrap();
+        let stmt = m.entity.as_ref().unwrap().0.create_table(backend);
+        pool.execute(backend.build_schema(&stmt)).await.unwrap();
     }
     let (items, per) = (
         w["items"].as_u64().unwrap(),
@@ -140,36 +155,25 @@ async fn main() {
     for i in 1..=items {
         let row = json!({ "label": format!("item-{i}") });
         let cols = to_columns(item_m, row.as_object().unwrap());
-        item_m
-            .entity
-            .as_ref()
-            .unwrap()
-            .0
-            .insert(&*pool, cols)
-            .await
-            .unwrap();
+        let e = &item_m.entity.as_ref().unwrap().0;
+        e.insert(&*pool, cols).await.unwrap();
     }
     let task_m = registry.model("Task").unwrap();
     for i in 1..=items {
         for j in 1..=per {
             let row = json!({ "name": format!("task-{i}-{j}"), "done": j % 2 == 0, "itemId": i });
             let cols = to_columns(task_m, row.as_object().unwrap());
-            task_m
-                .entity
-                .as_ref()
-                .unwrap()
-                .0
-                .insert(&*pool, cols)
-                .await
-                .unwrap();
+            let e = &task_m.entity.as_ref().unwrap().0;
+            e.insert(&*pool, cols).await.unwrap();
         }
     }
 
+    let engine = match adapter.as_str() {
+        "diesel" => Engine::with_pool(registry.clone(), pool.clone()),
+        _ => Engine::new(registry.clone(), conn.clone()),
+    };
     let schema = gqlize::try_build(&registry, &SchemaOptions::default()).unwrap();
-    let exec = Arc::new(Executor::new(
-        schema,
-        Arc::new(Engine::new(registry.clone(), conn.clone())),
-    ));
+    let exec = Arc::new(Executor::new(schema, Arc::new(engine)));
     // BENCH_ONLY=<name part> runs matching operations only; BENCH_SECONDS /
     // BENCH_WARMUP override the workload's (for profiling)
     let env_num = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f64>().ok());
@@ -231,7 +235,7 @@ async fn main() {
         }
         println!(
             "{}",
-            json!({ "impl": "gqlize-rs", "dialect": dialect, "name": q["name"], "first": first, "seq": seq, "conc": conc })
+            json!({ "impl": format!("gqlize-rs/{adapter}"), "dialect": dialect, "name": q["name"], "first": first, "seq": seq, "conc": conc })
         );
     }
     conn.close().await.ok();
@@ -241,4 +245,38 @@ async fn main() {
             .await
             .ok();
     }
+}
+
+/// ormize's Diesel adapter on the same database: SQLite in memory on one
+/// connection (as SeaORM's and Sequelize's), or the Postgres database the
+/// SeaORM side created.
+#[cfg(feature = "diesel")]
+fn diesel_pool(dialect: &str, db: Option<&String>, size: u32) -> Pool {
+    use diesel::r2d2::{ConnectionManager, Pool as R2d2};
+    use ormize::adapter::diesel::DieselPool;
+    match (dialect, db) {
+        #[cfg(feature = "postgres")]
+        ("postgres", Some(db)) => {
+            let url = format!("{}/{db}", std::env::var("BENCH_PG").unwrap());
+            let p = R2d2::builder()
+                .max_size(size)
+                .build(ConnectionManager::<diesel::PgConnection>::new(url))
+                .unwrap();
+            Arc::new(DieselPool::new(p))
+        }
+        _ => {
+            let p = R2d2::builder()
+                .max_size(1)
+                .build(ConnectionManager::<diesel::SqliteConnection>::new(
+                    ":memory:",
+                ))
+                .unwrap();
+            Arc::new(DieselPool::new(p))
+        }
+    }
+}
+
+#[cfg(not(feature = "diesel"))]
+fn diesel_pool(_: &str, _: Option<&String>, _: u32) -> Pool {
+    panic!("BENCH_ADAPTER=diesel needs --features diesel")
 }

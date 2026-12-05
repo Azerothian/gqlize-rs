@@ -12,6 +12,9 @@ publish = false
 # More SeaORM backends (SQLite is always on through ormize's defaults).
 postgres = ["ormize/postgres"]
 mysql = ["ormize/mysql"]
+# ormize's Diesel adapter (`Engine::with_pool` on `ormize::adapter::diesel`),
+# with the `diesel` crate for its connection types.
+diesel = ["ormize/diesel", "dep:diesel"]
 
 [dependencies]
 ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "14c1d58e169fa6368076ba3fdb4b9ffc25332bee" }
@@ -27,6 +30,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
 rustc-hash = "2"
+diesel = { version = "2", optional = true, default-features = false, features = ["r2d2"] }
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "macros", "rt-multi-thread"] }
@@ -41,7 +45,3 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
-
-# local development against ../ormize-rs (removed before a release)
-[patch."https://github.com/Azerothian/ormize-rs"]
-ormize = { path = "../ormize-rs" }
