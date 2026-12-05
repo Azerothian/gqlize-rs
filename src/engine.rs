@@ -521,6 +521,9 @@ impl Engine {
             after_commit: Default::default(),
             queries: Default::default(),
             trace: None,
+            // an engine serving requests hands claimed writes to the
+            // registry's mutation plugin
+            direct: false,
         }
     }
 
