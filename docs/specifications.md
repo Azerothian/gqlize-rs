@@ -18,7 +18,7 @@ under `tests/conformance/golden` decide, then the tests.
   `17.0.2` (`snapshot::GRAPHQL_VERSION`), Sequelize 6.37.8 and graphql-relay
   0.10.2.
 - **Model layer:** [ormize-rs](https://github.com/Azerothian/ormize-rs),
-  pinned by `rev` (`bf4c023`) in `Cargo.toml` and re-exported as
+  pinned by `rev` (`f070131`) in `Cargo.toml` and re-exported as
   `gqlize::ormize`.
 - **Scope:** the GraphQL projection only: schema generation, SDL, a port of
   graphql-js's lexer, parser, validation, coercion, executor and
@@ -904,6 +904,17 @@ scope for this principal.`). Scope values are compared before id decoding
 Model `options.filters` apply to every read; `Request::without_filters`
 lifts them by name for one request.
 
+### 11.4 Typed filter values
+
+A where input's values arrive as GraphQL `String`s (dates, times, UUIDs) or
+`GQLTJson`. ormize binds each compared value as its column's own type (the
+entity's column type when the model comes from a SeaORM entity: a
+`DateTimeWithTimeZone` field compares as a `timestamptz` instant), so
+`Booking(where: {startsAt: {lt: "2024-03-02T00:00:00Z"}})` works on Postgres
+for every comparison operator, `in` / `notIn` and `between` / `notBetween`;
+a value that does not parse is left for the database to refuse (ormize-rs
+specification §7.1).
+
 ### 11.4 Postgres row-level security
 
 `Engine::rls_active()` is true when `Engine::rls` is set and the backend is
@@ -1146,6 +1157,7 @@ types as `{"$type": "Int!"}`; the matching Rust closures live in
 | `tests/read_cache.rs` | Cached finds and counts until a write; `vary`, hook bypass, size limit; tags following relationships |
 | `tests/rls_pg.rs` | Policies from `rls` declarations (installed with `rls:sql` DDL) enforced by Postgres per request role and settings; an `RlsConfig` with no RLS model still running requests (and methods) as the role; a failed mutation method rolled back while sibling fields keep their writes; an entry the database fails rolling back alone; an aborted transaction reported (`GQLIZE_PG_URL`) |
 | `tests/geometry.rs` | PostGIS columns (§4.5): the field is `GQLTJson` and its where input has `withinDistance` (no database); with `GQLIZE_PG_URL` (a server with PostGIS available; the test creates the extension in its own database), GeoJSON round-trips byte for byte through create (variables, literals, a nested create), reads, `withinDistance` and null filters, and update, and equality filters and ordering by the column fail with ormize's messages |
+| `tests/dates.rs` | A SeaORM entity with `DateTimeWithTimeZone`, `DateTime`, `Date`, `Time`, `Uuid` and `JsonBinary` columns: created and updated through GraphQL (offsets normalised to UTC), and filtered with every comparison operator, `in` / `notIn` and `between` / `notBetween`, on SQLite and (with `GQLIZE_PG_URL`, in a non-UTC session) Postgres, where a value that is not a date is the database's error |
 | unit tests | lexer / parser messages, value printing (`gql`), codecs against goldens, JS number strings and ISO dates with UTC offsets (`values`) |
 
 The Postgres and MySQL runs create and drop a database per test and skip
