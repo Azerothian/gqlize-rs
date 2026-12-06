@@ -18,7 +18,7 @@ under `tests/conformance/golden` decide, then the tests.
   `17.0.2` (`snapshot::GRAPHQL_VERSION`), Sequelize 6.37.8 and graphql-relay
   0.10.2.
 - **Model layer:** [ormize-rs](https://github.com/Azerothian/ormize-rs),
-  pinned by `rev` (`f070131`) in `Cargo.toml` and re-exported as
+  pinned by `rev` (`760ad2c`) in `Cargo.toml` and re-exported as
   `gqlize::ormize`.
 - **Scope:** the GraphQL projection only: schema generation, SDL, a port of
   graphql-js's lexer, parser, validation, coercion, executor and
@@ -1117,6 +1117,15 @@ From ROADMAP.md and the code:
   are the rows `after` returned, where gqlize runs `after` and ignores its
   result. They differ only for an `after` that drops a row or changes its
   key.
+- **Nested creates into a `NOT NULL` foreign key** (deliberate, ormize
+  760ad2c): gqlize (Sequelize) inserts a nested hasMany / hasOne child with
+  a null key and links it after, and creates a belongsTo target after its
+  source, so a `NOT NULL` key fails `notNull Violation: <Child>.<fk> cannot
+  be null` for every caller. ormize writes the child with its parent's key,
+  and creates a belongsTo target before its source under a create (see
+  `docs/gqlize-spec/mutations.md` F1). The answers differ only where gqlize
+  failed; the conformance goldens are unchanged. `tests/nested_create.rs`
+  covers it.
 - **PostGIS geometry** (§4.5): gqlize maps Sequelize `GEOMETRY` to
   `GQLTJson` with every operator; gqlize-rs adds `withinDistance` to a
   geometry field's where input, and ormize refuses the other operators
@@ -1157,6 +1166,7 @@ types as `{"$type": "Int!"}`; the matching Rust closures live in
 | `tests/read_cache.rs` | Cached finds and counts until a write; `vary`, hook bypass, size limit; tags following relationships |
 | `tests/rls_pg.rs` | Policies from `rls` declarations (installed with `rls:sql` DDL) enforced by Postgres per request role and settings; an `RlsConfig` with no RLS model still running requests (and methods) as the role; a failed mutation method rolled back while sibling fields keep their writes; an entry the database fails rolling back alone; an aborted transaction reported (`GQLIZE_PG_URL`) |
 | `tests/geometry.rs` | PostGIS columns (§4.5): the field is `GQLTJson` and its where input has `withinDistance` (no database); with `GQLIZE_PG_URL` (a server with PostGIS available; the test creates the extension in its own database), GeoJSON round-trips byte for byte through create (variables, literals, a nested create), reads, `withinDistance` and null filters, and update, and equality filters and ordering by the column fail with ormize's messages |
+| `tests/nested_create.rs` | SeaORM entities with a `NOT NULL` foreign key (a location's documents): documents created under a Location create and a Location update, and a Document created with its location (belongsTo), through GraphQL; the stored rows joined on the key, on SQLite and (with `GQLIZE_PG_URL`) Postgres |
 | `tests/dates.rs` | A SeaORM entity with `DateTimeWithTimeZone`, `DateTime`, `Date`, `Time`, `Uuid` and `JsonBinary` columns: created and updated through GraphQL (offsets normalised to UTC), and filtered with every comparison operator, `in` / `notIn` and `between` / `notBetween`, on SQLite and (with `GQLIZE_PG_URL`, in a non-UTC session) Postgres, where a value that is not a date is the database's error |
 | unit tests | lexer / parser messages, value printing (`gql`), codecs against goldens, JS number strings and ISO dates with UTC offsets (`values`) |
 

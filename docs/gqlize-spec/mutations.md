@@ -140,7 +140,12 @@ cache are left out here; where they hook in is named.
   updatedAt=now WHERE pk IN (child)` (child inserted with FK NULL first);
   belongsTo: set parent FK, `UPDATE parent SET fk=?, updatedAt=? WHERE pk=?`
   (skipped if unchanged); hasOne: null the old child's FK, save the new child
-  with `fk = parent`. Empty-input create links `undefined`.
+  with `fk = parent`. Empty-input create links `undefined`. *Port
+  difference (ormize 760ad2c):* a hasMany / hasOne child is inserted with
+  `fk = parent` already (so a `NOT NULL` key passes validation; the link
+  after only runs if a create hook moved it), and under a create a
+  belongsTo target is created before its source, whose insert carries the
+  target's key; gqlize fails both on a `NOT NULL` key.
 - **F2 update** `{where, input}`: relationship getter (hasMany merges `fk =
   parent`; belongsTo `findOne` on `targetKey = parent.fk`); values =
   `processInputs(target, input, "update")`; quirk: with a target `before`, it
