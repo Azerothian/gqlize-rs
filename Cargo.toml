@@ -13,11 +13,18 @@ publish = false
 postgres = ["ormize/postgres"]
 mysql = ["ormize/mysql"]
 # ormize's Diesel adapter (`Engine::with_pool` on `ormize::adapter::diesel`),
-# with the `diesel` crate for its connection types.
-diesel = ["ormize/diesel", "dep:diesel"]
+# with the `diesel` and `diesel-async` crates for its connections and
+# deadpool pools.
+diesel = ["ormize/diesel", "dep:diesel", "dep:diesel-async"]
+# Diesel on Postgres behind a pooler in transaction mode
+# (`ormize::adapter::diesel::connect_for_transaction_pooling`).
+diesel-postgres-pooling = ["diesel", "postgres", "ormize/diesel-postgres-pooling"]
+# chrono values and SeaORM entities with chrono fields (ormize's dates are
+# `time` values; off by default, so a default build has no chrono).
+chrono = ["ormize/chrono"]
 
 [dependencies]
-ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "760ad2c62ab2cfd099a3c0838e72d40de9a9db7e" }
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "67b07553f46fa4c29b9819c8cc19526d65782132" }
 base64 = "0.22"
 sha2 = "0.11"
 futures-core = "0.3"
@@ -30,12 +37,13 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
 rustc-hash = "2"
-diesel = { version = "2", optional = true, default-features = false, features = ["r2d2"] }
+diesel = { version = "2.4", optional = true, default-features = false }
+diesel-async = { version = "0.10", optional = true, default-features = false, features = ["deadpool"] }
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "macros", "rt-multi-thread"] }
 # the conformance tests also run on Postgres (GQLIZE_PG_URL) and MySQL (GQLIZE_MYSQL_URL)
-ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "760ad2c62ab2cfd099a3c0838e72d40de9a9db7e", features = ["postgres", "mysql"] }
+ormize = { git = "https://github.com/Azerothian/ormize-rs", rev = "67b07553f46fa4c29b9819c8cc19526d65782132", features = ["postgres", "mysql"] }
 
 [lints.clippy]
 await_holding_lock = "deny"

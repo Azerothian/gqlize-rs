@@ -1,5 +1,5 @@
 //! Date, time, uuid and JSON columns through GraphQL: created from a SeaORM
-//! entity whose timestamps are `DateTimeWithTimeZone` (`timestamptz`), and
+//! entity whose timestamps are `TimeDateTimeWithTimeZone` (`timestamptz`), and
 //! filtered with every comparison operator. ormize binds each filter value
 //! as its column's type; as text, Postgres refused the comparison
 //! (`operator does not exist: timestamp with time zone < text`). Runs on
@@ -24,15 +24,15 @@ mod booking {
         #[sea_orm(primary_key)]
         pub id: i32,
         pub label: String,
-        pub starts_at: DateTimeWithTimeZone,
-        pub noted_at: Option<DateTime>,
-        pub day: Option<Date>,
-        pub at: Option<Time>,
+        pub starts_at: TimeDateTimeWithTimeZone,
+        pub noted_at: Option<TimeDateTime>,
+        pub day: Option<TimeDate>,
+        pub at: Option<TimeTime>,
         pub ref_id: Option<Uuid>,
         #[sea_orm(column_type = "JsonBinary")]
         pub meta: Option<Json>,
-        pub created_at: DateTimeWithTimeZone,
-        pub updated_at: DateTimeWithTimeZone,
+        pub created_at: TimeDateTimeWithTimeZone,
+        pub updated_at: TimeDateTimeWithTimeZone,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

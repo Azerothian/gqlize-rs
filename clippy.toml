@@ -1,0 +1,4 @@
+# ormize's `CsvError` is 128 bytes (its wire fields plus one boxed
+# `CsvDetail`), one word over clippy's default `result_large_err` threshold;
+# ormize lifts it the same way.
+large-error-threshold = 136

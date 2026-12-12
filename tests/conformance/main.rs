@@ -94,6 +94,7 @@ pub fn options(fixture: &Value) -> SchemaOptions {
                 max_rows: n("maxRows", d.max_rows),
                 max_bytes: n("maxBytes", d.max_bytes),
                 max_files: n("maxFiles", d.max_files),
+                ..d
             })
         }
         _ => None,
