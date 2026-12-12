@@ -19,7 +19,7 @@ pub mod item {
         #[sea_orm(column_type = "Float")]
         pub weight: Option<f32>,
         pub ratio: Option<f64>,
-        pub launched: Option<Date>,
+        pub launched: Option<TimeDate>,
         pub meta: Option<Json>,
         pub uuid: Option<Uuid>,
     }

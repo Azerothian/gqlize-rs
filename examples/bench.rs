@@ -181,11 +181,14 @@ async fn main() {
     });
     let pool: Pool = match adapter.as_str() {
         "seaorm-entities" | "seaorm" => ormize::adapter::sea_orm::pool(conn.clone()),
-        "diesel" => diesel_pool(
-            dialect,
-            (admin.is_some() || !db.is_empty()).then_some(&db),
-            pool_size,
-        ),
+        "diesel" => {
+            diesel_pool(
+                dialect,
+                (admin.is_some() || !db.is_empty()).then_some(&db),
+                pool_size as usize,
+            )
+            .await
+        }
         other => panic!("unknown BENCH_ADAPTER {other}"),
     };
     let backend = pool.backend();
@@ -229,7 +232,7 @@ async fn main() {
     let mut replicas: Vec<Pool> = Vec::new();
     for url in &replica_urls {
         replicas.push(match adapter.as_str() {
-            "diesel" => diesel_replica(url, pool_size),
+            "diesel" => diesel_replica(url, pool_size as usize),
             _ => {
                 let mut o = ConnectOptions::new(url.clone());
                 o.max_connections(pool_size).sqlx_logging(false);
@@ -334,53 +337,52 @@ async fn main() {
 /// connection (as SeaORM's and Sequelize's), or the Postgres database the
 /// SeaORM side created.
 #[cfg(feature = "diesel")]
-fn diesel_pool(dialect: &str, db: Option<&String>, size: u32) -> Pool {
-    use diesel::r2d2::{ConnectionManager, Pool as R2d2};
-    use ormize::adapter::diesel::DieselPool;
+#[cfg_attr(not(feature = "postgres"), allow(unused_variables))]
+async fn diesel_pool(dialect: &str, db: Option<&String>, size: usize) -> Pool {
+    use ormize::adapter::diesel::AsyncSqliteConnection;
     match (dialect, db) {
         #[cfg(feature = "postgres")]
         ("postgres", Some(db)) => {
             let url = format!("{}/{db}", std::env::var("BENCH_PG").unwrap());
-            let p = R2d2::builder()
-                .max_size(size)
-                .build(ConnectionManager::<diesel::PgConnection>::new(url))
-                .unwrap();
-            Arc::new(DieselPool::new(p))
+            diesel_replica(&url, size)
         }
         // the SeaORM side's file (ormize's Diesel connect: foreign keys and a
         // 5 s busy timeout on each connection)
-        ("sqlite", Some(file)) => {
-            ormize::adapter::diesel::connect::<diesel::SqliteConnection>(file).unwrap()
-        }
+        ("sqlite", Some(file)) => ormize::adapter::diesel::connect::<AsyncSqliteConnection>(file)
+            .await
+            .unwrap(),
         _ => {
-            let p = R2d2::builder()
-                .max_size(1)
-                .build(ConnectionManager::<diesel::SqliteConnection>::new(
-                    ":memory:",
-                ))
-                .unwrap();
-            Arc::new(DieselPool::new(p))
+            use diesel_async::pooled_connection::deadpool::Pool as Deadpool;
+            use diesel_async::pooled_connection::AsyncDieselConnectionManager;
+            use ormize::adapter::diesel::manager_config;
+            let manager = AsyncDieselConnectionManager::new_with_config(
+                ":memory:",
+                manager_config::<AsyncSqliteConnection>(),
+            );
+            let p = Deadpool::builder(manager).max_size(1).build().unwrap();
+            ormize::adapter::diesel::pool(p)
         }
     }
 }
 
-/// A Diesel pool on a read replica.
+/// A Diesel pool on a Postgres database (the primary's, or a read replica's).
 #[cfg(all(feature = "diesel", feature = "postgres"))]
-fn diesel_replica(url: &str, size: u32) -> Pool {
-    use diesel::r2d2::{ConnectionManager, Pool as R2d2};
-    let p = R2d2::builder()
-        .max_size(size)
-        .build(ConnectionManager::<diesel::PgConnection>::new(url))
-        .unwrap();
-    Arc::new(ormize::adapter::diesel::DieselPool::new(p))
+fn diesel_replica(url: &str, size: usize) -> Pool {
+    use diesel_async::pooled_connection::deadpool::Pool as Deadpool;
+    use diesel_async::pooled_connection::AsyncDieselConnectionManager;
+    use ormize::adapter::diesel::{manager_config, AsyncPgConnection};
+    let manager =
+        AsyncDieselConnectionManager::new_with_config(url, manager_config::<AsyncPgConnection>());
+    let p = Deadpool::builder(manager).max_size(size).build().unwrap();
+    ormize::adapter::diesel::pool(p)
 }
 
 #[cfg(not(all(feature = "diesel", feature = "postgres")))]
-fn diesel_replica(_: &str, _: u32) -> Pool {
+fn diesel_replica(_: &str, _: usize) -> Pool {
     panic!("BENCH_ADAPTER=diesel on Postgres needs --features diesel,postgres")
 }
 
 #[cfg(not(feature = "diesel"))]
-fn diesel_pool(_: &str, _: Option<&String>, _: u32) -> Pool {
+async fn diesel_pool(_: &str, _: Option<&String>, _: usize) -> Pool {
     panic!("BENCH_ADAPTER=diesel needs --features diesel")
 }

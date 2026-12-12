@@ -18,7 +18,7 @@ under `tests/conformance/golden` decide, then the tests.
   `17.0.2` (`snapshot::GRAPHQL_VERSION`), Sequelize 6.37.8 and graphql-relay
   0.10.2.
 - **Model layer:** [ormize-rs](https://github.com/Azerothian/ormize-rs),
-  pinned by `rev` (`760ad2c`) in `Cargo.toml` and re-exported as
+  pinned by `rev` (`67b0755`) in `Cargo.toml` and re-exported as
   `gqlize::ormize`.
 - **Scope:** the GraphQL projection only: schema generation, SDL, a port of
   graphql-js's lexer, parser, validation, coercion, executor and
@@ -95,7 +95,9 @@ Cargo features (none on by default):
 | --- | --- |
 | `postgres` | `ormize/postgres` (SeaORM Postgres backend) |
 | `mysql` | `ormize/mysql` |
-| `diesel` | `ormize/diesel` plus the `diesel` crate: `Engine::with_pool` over ormize's Diesel adapter |
+| `diesel` | `ormize/diesel` plus the `diesel` and `diesel-async` crates: `Engine::with_pool` over ormize's Diesel adapter (diesel-async on a deadpool pool) |
+| `diesel-postgres-pooling` | `diesel`, `postgres` and `ormize/diesel-postgres-pooling`: Diesel on Postgres behind a transaction-mode pooler |
+| `chrono` | `ormize/chrono`: chrono values and SeaORM entities with chrono fields (dates are `time` values without it) |
 
 Dev-dependencies enable ormize's `postgres` and `mysql`, so the test suite
 always compiles all three backends.

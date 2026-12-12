@@ -14,9 +14,9 @@ pub mod folder {
         pub id: i32,
         pub name: String,
         #[sea_orm(column_name = "createdAt")]
-        pub created_at: DateTimeUtc,
+        pub created_at: TimeDateTimeWithTimeZone,
         #[sea_orm(column_name = "updatedAt")]
-        pub updated_at: DateTimeUtc,
+        pub updated_at: TimeDateTimeWithTimeZone,
         #[sea_orm(has_many)]
         pub notes: HasMany<super::note::Entity>,
     }
@@ -35,11 +35,11 @@ pub mod note {
         pub id: i32,
         pub text: String,
         #[sea_orm(column_name = "createdAt")]
-        pub created_at: DateTimeUtc,
+        pub created_at: TimeDateTimeWithTimeZone,
         #[sea_orm(column_name = "updatedAt")]
-        pub updated_at: DateTimeUtc,
+        pub updated_at: TimeDateTimeWithTimeZone,
         #[sea_orm(column_name = "deletedAt")]
-        pub deleted_at: Option<DateTimeUtc>,
+        pub deleted_at: Option<TimeDateTimeWithTimeZone>,
         #[sea_orm(column_name = "folderId")]
         pub folder_id: Option<i32>,
         #[sea_orm(belongs_to, from = "folder_id", to = "id", on_delete = "SetNull")]

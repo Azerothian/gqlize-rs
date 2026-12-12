@@ -45,6 +45,17 @@ let response = exec.execute(Request::new("{ models { Note { edges { node { id bo
 Status and known deviations: [ROADMAP.md](ROADMAP.md). How the goldens are
 made: [conformance/README.md](conformance/README.md).
 
+## Postgres poolers
+
+gqlize-rs works behind PgBouncer or Supavisor in transaction mode through
+ormize's helpers: where the pooler has no prepared statement support, build
+the engine with `Engine::with_pool` on
+`ormize::adapter::sea_orm::connect_for_transaction_pooling(opts)` (models
+from SeaORM entities included), or on Diesel's
+`connect_for_transaction_pooling::<AsyncPgConnection>(url)` with the
+`diesel-postgres-pooling` feature. See ormize's
+[Postgres poolers](https://github.com/Azerothian/ormize-rs#postgres-poolers-pgbouncer-supavisor).
+
 ## Performance
 
 The same workload through the real gqlize (Sequelize, graphql-js) and through
